@@ -4,11 +4,12 @@ This application is a modular monolith: a single Laravel codebase, one deploymen
 
 ## Modules
 
-| Module     | Responsibility                                                                                                                                                                   | Public contracts                   |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| `Identity` | Authentication (Fortify), users, Google login, two-factor authentication, passkeys (off by default), profile and security settings, roles, permissions, invitations, and tenants | `CurrentTenant`, `BelongsToTenant` |
+| Module     | Responsibility                                                                                                                                                                   | Public contracts                                    |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `Identity` | Authentication (Fortify), users, Google login, two-factor authentication, passkeys (off by default), profile and security settings, roles, permissions, invitations, and tenants | `CurrentTenant`, `BelongsToTenant`, `UserDirectory` |
+| `Billing`  | Invoices; reference implementation of a second module (`example/billing` branch only)                                                                                            | None                                                |
 
-Modules expose code to other modules only through their `src/Contracts` namespace. The two of `Identity` keep the data of tenants apart, see [roles-and-tenants.md](../roles-and-tenants.md#separate-the-data-of-a-module). A worked cross-module example, a `Billing` module consuming an Identity contract, lives on the `example/billing` branch, never on `main`.
+Modules expose code to other modules only through their `src/Contracts` namespace. `CurrentTenant` and `BelongsToTenant` keep the data of tenants apart, see [roles-and-tenants.md](../roles-and-tenants.md#separate-the-data-of-a-module). `Billing` uses both, and reads user summaries through `UserDirectory`. It stores only the owning user's id, which makes it the reference for a cross-module read. This branch is the worked example; it never merges into `main`.
 
 ## Layout
 

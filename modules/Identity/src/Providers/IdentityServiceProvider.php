@@ -23,6 +23,7 @@ use Modules\Identity\Actions\Fortify\CreateNewUser;
 use Modules\Identity\Actions\Fortify\ResetUserPassword;
 use Modules\Identity\Console\Commands\MakeSuperadminCommand;
 use Modules\Identity\Contracts\CurrentTenant;
+use Modules\Identity\Contracts\UserDirectory;
 use Modules\Identity\Http\Middleware\RefuseStaleTenant;
 use Modules\Identity\Http\Middleware\RequireOpenRegistration;
 use Modules\Identity\Http\Middleware\RequireTenant;
@@ -32,6 +33,7 @@ use Modules\Identity\Http\Middleware\ResolveTenant;
 use Modules\Identity\Http\Middleware\ShareIdentityProps;
 use Modules\Identity\Listeners\MarkSessionWithoutPassword;
 use Modules\Identity\Models\User;
+use Modules\Identity\Queries\EloquentUserDirectory;
 use Modules\Identity\Support\Access;
 use Modules\Identity\Support\AccessRules;
 use Modules\Identity\Support\SocialProviders;
@@ -48,6 +50,7 @@ class IdentityServiceProvider extends ServiceProvider
 
         $this->app->scoped(TenantContext::class);
         $this->app->bind(CurrentTenant::class, TenantContext::class);
+        $this->app->bind(UserDirectory::class, EloquentUserDirectory::class);
     }
 
     /**
