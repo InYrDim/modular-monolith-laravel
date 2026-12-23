@@ -78,6 +78,7 @@ The first `migrate` creates `database/database.sqlite` if it does not exist.
 - Real mail transport, verified domain, and a test send
 - Backups for the database and `storage/`
 - Error tracking (Sentry, Flare) and log retention
+- Log Viewer (`config/log-viewer.php`): `/log-viewer` returns `403` outside `local`. To use it on a server, extend the `viewLogViewer` gate in `AppServiceProvider` to allow specific users, or set `LOG_VIEWER_ENABLED=false`
 - Authorization: policies are discovered per module by convention (`Modules\<Name>\Policies\<Model>Policy`), but there is **no roles/permissions model** yet — design it early if the product needs it
 
 Smoke-check the host and URL configuration after the first deploy; neither request needs an account:
