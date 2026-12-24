@@ -4,13 +4,13 @@ A Laravel 13 application with an Inertia v3 + React 19 frontend, organized as a 
 
 ## Stack
 
-| Layer    | Technology                                     |
-| -------- | ---------------------------------------------- |
-| Backend  | PHP 8.4+, Laravel 13, Laravel Fortify          |
-| Frontend | React 19, TypeScript, Inertia v3               |
-| Styling  | Tailwind CSS 4, Radix UI, Sonner               |
-| Build    | Vite+ (`vp`), Laravel Wayfinder                |
-| Quality  | Pest 5, PHPStan/Larastan level 7, Laravel Pint |
+| Layer    | Technology                                        |
+| -------- | ------------------------------------------------- |
+| Backend  | PHP 8.4+, Laravel 13, Laravel Fortify, Log Viewer |
+| Frontend | React 19, TypeScript, Inertia v3                  |
+| Styling  | Tailwind CSS 4, Radix UI, Sonner                  |
+| Build    | Vite+ (`vp`), Laravel Wayfinder                   |
+| Quality  | Pest 5, PHPStan/Larastan level 7, Laravel Pint    |
 
 ## Requirements
 
@@ -88,6 +88,12 @@ docker compose -f compose.yaml -f compose.postgres.yaml up -d --build
 ## Authentication
 
 Fortify provides registration, login, email verification, password reset, password confirmation, two-factor authentication with recovery codes, and passkeys. The settings area supports profile updates, password changes, and appearance preferences.
+
+## Log Viewer
+
+[`opcodesio/log-viewer`](https://github.com/opcodesio/log-viewer) is available at `/log-viewer` in the `local` environment to browse, search, and download files in `storage/logs`. Assets are served directly from `vendor/` (do not run `log-viewer:publish`).
+
+Configuration lives in `config/log-viewer.php`. Every other environment, including staging, returns `403`: the `viewLogViewer` gate in `AppServiceProvider` only allows `local`. Extend that gate to grant access to specific users, or disable the viewer with `LOG_VIEWER_ENABLED=false`.
 
 ## Architecture
 

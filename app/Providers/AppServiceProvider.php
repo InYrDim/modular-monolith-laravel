@@ -4,10 +4,12 @@ namespace App\Providers;
 
 use App\Support\ModuleScaffolder;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -31,6 +33,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureLogViewerAccess();
     }
 
     /**
@@ -55,6 +58,18 @@ class AppServiceProvider extends ServiceProvider
                 ->uncompromised()
             : null,
         );
+    }
+
+    /**
+     * Restrict Log Viewer to local development.
+     *
+     * The package only blocks unauthenticated access in production, which would
+     * leave logs public on staging. The user is nullable so the gate also runs
+     * for guests; extend the condition to grant access to specific users.
+     */
+    protected function configureLogViewerAccess(): void
+    {
+        Gate::define('viewLogViewer', fn (?Authenticatable $user = null): bool => app()->isLocal());
     }
 
     /**
