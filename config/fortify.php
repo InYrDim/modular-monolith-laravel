@@ -138,7 +138,8 @@ return [
     | Passkeys
     |--------------------------------------------------------------------------
     |
-    | These settings configure Fortify's passkey (WebAuthn) support.
+    | These settings configure Fortify's passkey (WebAuthn) support. They only
+    | take effect when the passkeys feature is enabled in the list below.
     |
     */
 
@@ -158,6 +159,9 @@ return [
     | by removing them from this array. You're free to only remove some of
     | these features, or you can even remove all of these if you need to.
     |
+    | Passkeys are off by default. Uncomment the feature to enable the routes
+    | and the UI, then run "php artisan wayfinder:generate".
+    |
     */
 
     'features' => [
@@ -169,9 +173,9 @@ return [
             'confirmPassword' => true,
             // 'window' => 0
         ]),
-        Features::passkeys([
-            'confirmPassword' => true,
-        ]),
+        // Features::passkeys([
+        //     'confirmPassword' => true,
+        // ]),
     ],
 
 ];

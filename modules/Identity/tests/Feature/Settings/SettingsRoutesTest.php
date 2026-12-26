@@ -26,7 +26,9 @@ test('appearance settings page is not reachable for guests', function () {
         ->assertRedirect(route('login'));
 });
 
-test('passkey well-known endpoint points to the security page', function () {
+test('passkey well-known endpoint points to the security page when passkeys are enabled', function () {
+    $this->enablePasskeys();
+
     $this->get('/.well-known/passkey-endpoints')
         ->assertOk()
         ->assertExactJson([
@@ -45,7 +47,6 @@ test('identity routes keep their names', function () {
         'security.edit',
         'user-password.update',
         'appearance.edit',
-        'well-known.passkeys',
     ];
 
     foreach ($names as $name) {

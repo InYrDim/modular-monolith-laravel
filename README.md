@@ -87,7 +87,7 @@ docker compose -f compose.yaml -f compose.postgres.yaml up -d --build
 
 ## Authentication
 
-Fortify provides registration, login, email verification, password reset, password confirmation, two-factor authentication with recovery codes, and passkeys. The settings area supports profile updates, password changes, and appearance preferences.
+Fortify provides registration, login, email verification, password reset, password confirmation, and two-factor authentication with recovery codes. Passkeys are implemented but off by default; uncomment `Features::passkeys()` in `config/fortify.php` to enable them. The settings area supports profile updates, password changes, and appearance preferences.
 
 ## Log Viewer
 
@@ -101,7 +101,7 @@ One deployable Laravel application with explicit module boundaries:
 
 ```text
 app/                      Host glue: base controller, middleware, service provider
-modules/Identity/         Users, auth, passkeys, 2FA, profile and security settings
+modules/Identity/         Users, auth, 2FA, passkeys (off by default), profile and security settings
 bootstrap/providers.php   Registers host and module service providers
 routes/web.php            Host routes (home, dashboard)
 resources/js/             React pages, layouts, components, generated Wayfinder code
