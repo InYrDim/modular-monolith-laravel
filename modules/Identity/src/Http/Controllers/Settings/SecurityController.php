@@ -3,6 +3,7 @@
 namespace Modules\Identity\Http\Controllers\Settings;
 
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -51,13 +52,15 @@ class SecurityController
     }
 
     /**
-     * Update the user's password.
+     * Update the user's password and log out their other devices.
      */
     public function update(PasswordUpdateRequest $request): RedirectResponse
     {
         $request->user()->update([
             'password' => $request->password,
         ]);
+
+        Auth::logoutOtherDevices($request->password);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
 
