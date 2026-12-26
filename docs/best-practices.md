@@ -38,6 +38,7 @@ return to_route('profile.edit');
 
 - Configure models with attributes (`#[Fillable]`, `#[Hidden]`, `#[UseFactory]`), a `casts()` method, and a `@property` block. `User` is the reference.
 - List fillable columns explicitly.
+- Load relationships before you use them on a list: `Invoice::with('lines')->get()`. Outside production, models are strict: lazy loading, a column missing from `select()`, and an attribute missing from `#[Fillable]` throw an exception. Fix the query or the model; do not switch strictness off.
 - Never edit a committed migration; add a new one in the module that owns the table. A hook and CI both reject the edit.
 - The host only owns infrastructure tables such as `cache` and `jobs`.
 - Dates are immutable (`CarbonImmutable`): `$date->addDay()` returns a new object, so use the result.
@@ -57,6 +58,7 @@ import ProfileController from '@/actions/Modules/Identity/Http/Controllers/Setti
 - After changing a route or controller, run `php artisan wayfinder:generate --with-form`. The output is generated and not committed.
 - Look in `resources/js/components` and `components/ui` before writing a component.
 - Send only the fields the page shows. Map models to arrays in the controller, as `SecurityController` does for passkeys; every prop is readable in the browser.
+- Stop a request with `abort(403)` or a policy, and the visitor gets the error page. Its texts are in `resources/js/pages/error.tsx`. It receives no shared props, so it must not read `auth.user`.
 - Routes that can be switched off have no Wayfinder function. Pass their URL as a prop, as the login page does for passkeys.
 
 ## Security

@@ -40,7 +40,7 @@ Pages import the routes of the Fortify features, so switching one on or off also
 
 ## 4. Remove remaining placeholders
 
-- `resources/js/pages/welcome.tsx` — marketing placeholder; replace with the landing page or delete it and the `home` route
+- `resources/js/pages/welcome.tsx` — marketing placeholder; replace with the landing page, or delete it and the `home` route and change the links to `home()` in `resources/js/pages/error.tsx` and `resources/js/layouts/auth/`
 - `app/Http/Middleware/HandleAppearance.php` — light/dark mode plumbing; keep only if the product supports it
 - `tests/Arch/*` — keep all of it; the boundary tests are the architecture
 
