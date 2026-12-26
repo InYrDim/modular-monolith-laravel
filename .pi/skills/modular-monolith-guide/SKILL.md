@@ -26,6 +26,7 @@ For framework detail, add the domain skill: `fortify-development`, `inertia-reac
 - **A disabled Fortify feature has no Wayfinder functions.** Edit the pages that import its routes in the same change. Pass URLs of optional routes as props, as `passkeyRoutes()` does in `IdentityServiceProvider`.
 - **`APP_URL` is enforced.** It pins every absolute URL, and outside `local` a request for another host gets HTTP 400.
 - **Password rules differ per environment.** Production is strict and checks breaches; everywhere else the minimum is 8 characters. Test the strict policy explicitly when it matters.
+- **Models are strict outside production.** Lazy loading, a column missing from `select()`, and an attribute that is not fillable throw an exception. Fix the query or the model; production ignores these mistakes, so a test must catch them.
 - **`auth.user` reaches the browser.** The whole model is shared on every page except `#[Hidden]` attributes.
 - **`users.password` can be null.** Accounts created through Google have no password. Check `$user->hasPassword()` before asking for one, and protect sensitive actions with `RequirePassword`, which those users can pass with Google.
 - **Google login is on but hidden without credentials.** An absent button is not a bug. `modules/Identity/config/identity.php` lists the enabled providers.

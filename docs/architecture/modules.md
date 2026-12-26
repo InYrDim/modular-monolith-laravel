@@ -26,16 +26,17 @@ Modules expose code to other modules only through their `src/Contracts` namespac
 
 The host keeps framework glue only:
 
-| Path                                           | Role                                                    |
-| ---------------------------------------------- | ------------------------------------------------------- |
-| `app/Http/Controllers/Controller.php`          | Empty base controller; modules do not extend it         |
-| `app/Http/Middleware/`                         | `HandleAppearance`, `HandleInertiaRequests`             |
-| `app/Providers/AppServiceProvider.php`         | Cross-cutting defaults                                  |
-| `routes/web.php`, `routes/console.php`         | Host routes, console commands, and the cleanup schedule |
-| `database/migrations/`                         | Infrastructure migrations (cache, jobs)                 |
-| `database/seeders/DatabaseSeeder.php`          | Calls module seeders                                    |
-| `tests/Feature/`, `tests/Unit/`, `tests/Arch/` | Host tests and boundary tests                           |
-| `resources/`                                   | Shared Inertia/React frontend (not modularized)         |
+| Path                                           | Role                                                      |
+| ---------------------------------------------- | --------------------------------------------------------- |
+| `app/Http/Controllers/Controller.php`          | Empty base controller; modules do not extend it           |
+| `app/Http/Middleware/`                         | `HandleAppearance`, `HandleInertiaRequests`               |
+| `app/Providers/AppServiceProvider.php`         | Cross-cutting defaults                                    |
+| `app/Support/ErrorPage.php`                    | Turns errors into the page `resources/js/pages/error.tsx` |
+| `routes/web.php`, `routes/console.php`         | Host routes, console commands, and the cleanup schedule   |
+| `database/migrations/`                         | Infrastructure migrations (cache, jobs)                   |
+| `database/seeders/DatabaseSeeder.php`          | Calls module seeders                                      |
+| `tests/Feature/`, `tests/Unit/`, `tests/Arch/` | Host tests and boundary tests                             |
+| `resources/`                                   | Shared Inertia/React frontend (not modularized)           |
 
 ## Request lifecycle
 
@@ -43,21 +44,24 @@ The host keeps framework glue only:
 2. The route comes from the host (`routes/web.php`), from a module (`modules/<Name>/routes/web.php`, loaded by its provider), or from Fortify.
 3. The module's controller validates through a Form Request, works with its own models, and reads other modules through their contracts.
 4. `Inertia::render('<area>/<page>')` picks `resources/js/pages/<area>/<page>.tsx`, and `resources/js/app.tsx` picks the layout from that name.
+5. An error on the way (403, 404, 419, 429, 500, 503) ends in `ErrorPage`, see [Host defaults](#host-defaults).
 
 ## Host defaults
 
 These apply to every module. They are set in `AppServiceProvider` unless noted.
 
-| Default                                           | Effect                                                                                                  |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `Date::use(CarbonImmutable::class)`               | Date methods return a new object instead of changing the original                                       |
-| `DB::prohibitDestructiveCommands()` in production | `migrate:fresh`, `refresh`, `reset`, `rollback`, and `db:wipe` refuse to run                            |
-| `Password::defaults()`                            | One password policy for every form, strict in production                                                |
-| `URL::forceRootUrl()`, and `https` in production  | Absolute URLs always use `APP_URL`. `wayfinder:generate` runs without it, so frontend URLs are relative |
-| `authenticateSessions()` in `bootstrap/app.php`   | A new password logs the user out on every other device                                                  |
-| `trustHosts()` in `bootstrap/app.php`             | Requests for other hosts are rejected outside `local`                                                   |
-| `viewLogViewer` gate                              | `/log-viewer` opens only in `local`                                                                     |
-| Shared props in `HandleInertiaRequests`           | Every page receives `name`, `auth.user`, and `sidebarOpen`                                              |
+| Default                                           | Effect                                                                                                                                                                       |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Date::use(CarbonImmutable::class)`               | Date methods return a new object instead of changing the original                                                                                                            |
+| `DB::prohibitDestructiveCommands()` in production | `migrate:fresh`, `refresh`, `reset`, `rollback`, and `db:wipe` refuse to run                                                                                                 |
+| `Model::shouldBeStrict()` outside production      | Lazy loading, reading a column that was not selected, and filling an attribute that is not fillable throw an exception                                                       |
+| `ErrorPage` in `app/Support`                      | 403, 404, 419, 429, 500, and 503 show `resources/js/pages/error.tsx`. JSON answers and custom responses stay as they are, and so does the debug page while `APP_DEBUG` is on |
+| `Password::defaults()`                            | One password policy for every form, strict in production                                                                                                                     |
+| `URL::forceRootUrl()`, and `https` in production  | Absolute URLs always use `APP_URL`. `wayfinder:generate` runs without it, so frontend URLs are relative                                                                      |
+| `authenticateSessions()` in `bootstrap/app.php`   | A new password logs the user out on every other device                                                                                                                       |
+| `trustHosts()` in `bootstrap/app.php`             | Requests for other hosts are rejected outside `local`                                                                                                                        |
+| `viewLogViewer` gate                              | `/log-viewer` opens only in `local`                                                                                                                                          |
+| Shared props in `HandleInertiaRequests`           | Every page receives `name`, `auth.user`, and `sidebarOpen`                                                                                                                   |
 
 ## Dependency rules
 

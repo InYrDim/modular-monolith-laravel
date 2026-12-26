@@ -2,9 +2,11 @@
 
 namespace App\Providers;
 
+use App\Support\ErrorPage;
 use App\Support\ModuleScaffolder;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Console\ServeCommand;
@@ -14,6 +16,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Inertia\Inertia;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -36,6 +39,8 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureLogViewerAccess();
         $this->configureLocalServer();
+
+        Inertia::handleExceptionsUsing(new ErrorPage);
     }
 
     /**
@@ -48,6 +53,10 @@ class AppServiceProvider extends ServiceProvider
         DB::prohibitDestructiveCommands(
             app()->isProduction(),
         );
+
+        // Lazy loading, unknown columns, and discarded attributes throw while
+        // developing and testing, but never break a page in production.
+        Model::shouldBeStrict(! app()->isProduction());
 
         $this->configureUrlGeneration();
 
