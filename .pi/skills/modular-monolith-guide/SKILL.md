@@ -1,6 +1,6 @@
 ---
 name: modular-monolith-guide
-description: "Guide to this Laravel modular-monolith template: installation, authentication, architecture, and conventions. Use when installing, running, or repairing the project; when changing login, registration, 2FA, passkeys, the User model, or route protection; when deciding where code belongs, adding a module, or letting one module use another; when adding a page, controller, migration, or test; or when the user asks how this template works. For the one-time reset and rename of a new product, use project-bootstrap."
+description: "Guide to this Laravel modular-monolith template: installation, authentication, architecture, and conventions. Use when installing, running, or repairing the project; when changing login, registration, Google or other social login, 2FA, passkeys, the User model, or route protection; when deciding where code belongs, adding a module, or letting one module use another; when adding a page, controller, migration, or test; or when the user asks how this template works. For the one-time reset and rename of a new product, use project-bootstrap."
 license: MIT
 ---
 
@@ -11,7 +11,7 @@ The docs are the source of truth; this skill routes to them and lists what the c
 | Task                                                 | Read                           |
 | ---------------------------------------------------- | ------------------------------ |
 | Install, run, Docker, setup errors                   | `docs/installation.md`         |
-| Login, registration, 2FA, passkeys, user fields      | `docs/authentication.md`       |
+| Login, registration, social login, 2FA, passkeys, user fields | `docs/authentication.md`       |
 | Module layout, boundaries, contracts, events         | `docs/architecture/modules.md` |
 | Controllers, models, pages, tests                    | `docs/best-practices.md`       |
 | New product from the template                        | `project-bootstrap` skill      |
@@ -27,6 +27,8 @@ For framework detail, add the domain skill: `fortify-development`, `inertia-reac
 - **`APP_URL` is enforced.** It pins every absolute URL, and outside `local` a request for another host gets HTTP 400.
 - **Password rules differ per environment.** Production is strict and checks breaches; everywhere else the minimum is 8 characters. Test the strict policy explicitly when it matters.
 - **`auth.user` reaches the browser.** The whole model is shared on every page except `#[Hidden]` attributes.
+- **`users.password` can be null.** Accounts created through Google have no password. Check `$user->hasPassword()` before asking for one, and protect sensitive actions with `RequirePassword`, which those users can pass with Google.
+- **Google login is on but hidden without credentials.** An absent button is not a bug. `modules/Identity/config/identity.php` lists the enabled providers.
 - **Module listeners and commands are not discovered.** Register them in the module provider; a forgotten listener fails silently.
 - **No roles, API, or seeded user exist.** Each is a design decision to raise with the user first.
 

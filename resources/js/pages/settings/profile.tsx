@@ -16,9 +16,11 @@ type PageProps = {
 };
 
 export default function Profile({
+    hasPassword,
     mustVerifyEmail,
     status,
 }: {
+    hasPassword: boolean;
     mustVerifyEmail: boolean;
     status?: string;
 }) {
@@ -123,7 +125,7 @@ export default function Profile({
                 </Form>
             </div>
 
-            <DeleteUser />
+            <DeleteUser hasPassword={hasPassword} />
         </>
     );
 }

@@ -4,9 +4,9 @@ This application is a modular monolith: a single Laravel codebase, one deploymen
 
 ## Modules
 
-| Module     | Responsibility                                                                                                       | Public contracts |
-| ---------- | -------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| `Identity` | Authentication (Fortify), users, two-factor authentication, passkeys (off by default), profile and security settings | None yet         |
+| Module     | Responsibility                                                                                                                     | Public contracts |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `Identity` | Authentication (Fortify), users, Google login, two-factor authentication, passkeys (off by default), profile and security settings | None yet         |
 
 Modules expose code to other modules only through their `src/Contracts` namespace. `Identity` has no consumers outside the host composition root, so it has no contracts yet. A worked cross-module example, a `Billing` module consuming an Identity contract, lives on the `example/billing` branch, never on `main`.
 

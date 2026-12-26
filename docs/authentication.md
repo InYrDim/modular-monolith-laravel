@@ -1,33 +1,38 @@
 # Authentication
 
-Authentication is session-based and built on [Laravel Fortify](https://laravel.com/docs/fortify). Fortify supplies the routes and controllers; `modules/Identity` supplies the rules, the user model, and the settings pages; React supplies the screens.
+Authentication is session-based and built on [Laravel Fortify](https://laravel.com/docs/fortify). Fortify supplies the routes and controllers; `modules/Identity` supplies the rules, the user model, and the settings pages; React supplies the screens. Login with Google runs on [Laravel Socialite](https://laravel.com/docs/socialite).
 
 ## Where the code lives
 
-| Concern                                         | Location                                                             |
-| ----------------------------------------------- | -------------------------------------------------------------------- |
-| Enabled features, home path, limiter names      | `config/fortify.php`                                                 |
-| Guard, user provider, password reset expiry     | `config/auth.php`                                                    |
-| Fortify actions, Inertia screens, rate limiters | `modules/Identity/src/Providers/IdentityServiceProvider.php`         |
-| Create a user, reset a password                 | `modules/Identity/src/Actions/Fortify/`                              |
-| Validation rules for profile and password       | `modules/Identity/src/Concerns/`                                     |
-| Profile, password, and account deletion         | `modules/Identity/src/Http/Controllers/Settings/`                    |
-| User model, factory, migrations                 | `modules/Identity/src/Models/User.php`, `modules/Identity/database/` |
-| Password policy, URL pinning                    | `app/Providers/AppServiceProvider.php`                               |
-| Screens                                         | `resources/js/pages/auth/`, `resources/js/pages/settings/`           |
-| Tests                                           | `modules/Identity/tests/Feature/Auth/`, `.../Feature/Settings/`      |
+| Concern                                         | Location                                                                                                              |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Enabled features, home path, limiter names      | `config/fortify.php`                                                                                                  |
+| Guard, user provider, password reset expiry     | `config/auth.php`                                                                                                     |
+| Fortify actions, Inertia screens, rate limiters | `modules/Identity/src/Providers/IdentityServiceProvider.php`                                                          |
+| Create a user, reset a password                 | `modules/Identity/src/Actions/Fortify/`                                                                               |
+| Enabled social login providers                  | `modules/Identity/config/identity.php`                                                                                |
+| Social login credentials                        | `config/services.php`                                                                                                 |
+| Which account a social login opens              | `modules/Identity/src/Actions/ResolveSocialUser.php`                                                                  |
+| Social login endpoints, provider rules          | `modules/Identity/src/Http/Controllers/SocialLoginController.php`, `modules/Identity/src/Support/SocialProviders.php` |
+| Validation rules for profile and password       | `modules/Identity/src/Concerns/`                                                                                      |
+| Profile, password, and account deletion         | `modules/Identity/src/Http/Controllers/Settings/`                                                                     |
+| User model, factory, migrations                 | `modules/Identity/src/Models/User.php`, `modules/Identity/database/`                                                  |
+| Password policy, URL pinning                    | `app/Providers/AppServiceProvider.php`                                                                                |
+| Screens                                         | `resources/js/pages/auth/`, `resources/js/pages/settings/`                                                            |
+| Tests                                           | `modules/Identity/tests/Feature/Auth/`, `.../Feature/Settings/`                                                       |
 
 ## Features
 
-| Feature                   | Default | Notes                                                                           |
-| ------------------------- | ------- | ------------------------------------------------------------------------------- |
-| Registration              | On      | Open to anyone; see [Close registration](#close-registration)                   |
-| Password reset            | On      | Links expire after 60 minutes, one email per 60 seconds                         |
-| Email verification        | On      | `User` implements `MustVerifyEmail`; changing the email clears the verification |
-| Two-factor authentication | On      | TOTP with recovery codes; setup must be confirmed with a code                   |
-| Passkeys                  | Off     | Implemented and tested; see [Enable passkeys](#enable-passkeys)                 |
+| Feature                   | Default | Notes                                                                                 |
+| ------------------------- | ------- | ------------------------------------------------------------------------------------- |
+| Registration              | On      | Open to anyone; see [Close registration](#close-registration)                         |
+| Password reset            | On      | Links expire after 60 minutes, one email per 60 seconds                               |
+| Email verification        | On      | `User` implements `MustVerifyEmail`; changing the email clears the verification       |
+| Two-factor authentication | On      | TOTP with recovery codes; setup must be confirmed with a code                         |
+| Google login              | On      | Hidden until its credentials are set; see [Set up Google login](#set-up-google-login) |
+| Passkeys                  | Off     | Implemented and tested; see [Enable passkeys](#enable-passkeys)                       |
 
-Not included: roles and permissions, social login, API tokens. Design the roles model early if the product needs one. For tokens, settle the API contract first ([architecture/modules.md](architecture/modules.md#module-provider)).
+Not included: roles and permissions, API tokens. Design the roles model early if the product needs one. For tokens, settle the API contract first ([architecture/modules.md](architecture/modules.md#module-provider)).
 
 ## Flows
 
@@ -35,29 +40,51 @@ Not included: roles and permissions, social login, API tokens. Design the roles 
 
 **Login.** `POST /login` lowercases the email, then checks the credentials. An account with confirmed two-factor authentication goes to `/two-factor-challenge` and is only logged in after a valid code or recovery code. Everyone else goes to `/dashboard` (`home` in `config/fortify.php`).
 
+**Google login.** The login and register pages send the visitor to Google, which returns them to `/auth/google/callback`. What happens next depends on the Google account:
+
+| Google account                                                | Result                                                                                                                                                      |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Already linked                                                | Logs in                                                                                                                                                     |
+| Its email is unknown here                                     | Creates a verified account without a password and logs in. Refused when registration is off                                                                 |
+| Its email belongs to a local account with a verified email    | Gmail and Google Workspace addresses: links the two and logs in. Refused for other addresses, and when that account is linked to a different Google account |
+| Its email belongs to a local account with an unverified email | Refused. Otherwise someone could register an address they do not own and wait for its owner to log in                                                       |
+| Google has not verified its email                             | Refused                                                                                                                                                     |
+
+The limit on other addresses follows [Google's advice](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token): Google checked such an address once, when the Google account was created, and it may have a new owner since. Those users keep logging in with their password.
+
+Two-factor authentication still applies after Google. The link is stored in `social_accounts` under Google's user ID, so changing the email address on either side keeps it. No Google tokens are stored.
+
+Resetting a forgotten password removes the links, because it is also how an owner takes back an account someone else got into. At the next Google login the account is linked again under the same rules as any existing account, so users whose address is not on Gmail or Google Workspace log in with their password from then on.
+
+**Users without a password.** Google login creates accounts whose `password` is null, and password login always fails for them. They set a first password at `/settings/security`, or through "Forgot password" while logged out. Check with `$user->hasPassword()` before asking anyone for a password.
+
 **Two-factor setup.** At `/settings/security` the user enables the feature, scans the QR code, and confirms with a code. It is active only after that confirmation.
 
-**Password confirmation.** Sensitive pages ask for the password again and remember the answer for three hours (`AUTH_PASSWORD_TIMEOUT`, in seconds). `/settings/security` and every two-factor endpoint require it.
+**Password confirmation.** Sensitive pages ask for the password again and remember the answer for three hours (`AUTH_PASSWORD_TIMEOUT`, in seconds). `/settings/security` and every two-factor endpoint require it. Users with a linked Google account can choose "Confirm with Google" instead. Google offers no documented way to force retyping its password, so this proves that the browser is still logged in to the linked Google account, not that its owner is at the keyboard.
 
 ## Routes
 
-| Method and path                      | Name                                 | Access                          |
-| ------------------------------------ | ------------------------------------ | ------------------------------- |
-| `GET`, `POST /login`                 | `login`, `login.store`               | Guest                           |
-| `POST /logout`                       | `logout`                             | Logged in                       |
-| `GET`, `POST /register`              | `register`, `register.store`         | Guest                           |
-| `GET`, `POST /forgot-password`       | `password.request`, `password.email` | Guest                           |
-| `GET /reset-password/{token}`        | `password.reset`                     | Guest                           |
-| `POST /reset-password`               | `password.update`                    | Guest                           |
-| `GET /email/verify`                  | `verification.notice`                | Logged in                       |
-| `GET /email/verify/{id}/{hash}`      | `verification.verify`                | Logged in, signed URL           |
-| `GET`, `POST /two-factor-challenge`  | `two-factor.login`, `.login.store`   | Guest, mid-login                |
-| `GET`, `POST /user/confirm-password` | `password.confirm`, `.confirm.store` | Logged in                       |
-| `GET`, `PATCH /settings/profile`     | `profile.edit`, `profile.update`     | Logged in                       |
-| `DELETE /settings/profile`           | `profile.destroy`                    | Verified, current password      |
-| `GET /settings/security`             | `security.edit`                      | Verified, password confirmation |
-| `PUT /settings/password`             | `user-password.update`               | Verified, current password      |
-| `GET /settings/appearance`           | `appearance.edit`                    | Verified                        |
+| Method and path                      | Name                                 | Access                                                                  |
+| ------------------------------------ | ------------------------------------ | ----------------------------------------------------------------------- |
+| `GET`, `POST /login`                 | `login`, `login.store`               | Guest                                                                   |
+| `POST /logout`                       | `logout`                             | Logged in                                                               |
+| `GET`, `POST /register`              | `register`, `register.store`         | Guest                                                                   |
+| `GET`, `POST /forgot-password`       | `password.request`, `password.email` | Guest                                                                   |
+| `GET /reset-password/{token}`        | `password.reset`                     | Guest                                                                   |
+| `POST /reset-password`               | `password.update`                    | Guest                                                                   |
+| `GET /email/verify`                  | `verification.notice`                | Logged in                                                               |
+| `GET /email/verify/{id}/{hash}`      | `verification.verify`                | Logged in, signed URL                                                   |
+| `GET`, `POST /two-factor-challenge`  | `two-factor.login`, `.login.store`   | Guest, mid-login                                                        |
+| `GET`, `POST /user/confirm-password` | `password.confirm`, `.confirm.store` | Logged in                                                               |
+| `GET /auth/{provider}/redirect`      | `social.redirect`                    | Guest                                                                   |
+| `GET /auth/{provider}/confirm`       | `social.confirm`                     | Logged in                                                               |
+| `GET /auth/{provider}/callback`      | `social.callback`                    | Return from the provider                                                |
+| `GET`, `PATCH /settings/profile`     | `profile.edit`, `profile.update`     | Logged in                                                               |
+| `DELETE /settings/profile`           | `profile.destroy`                    | Verified, current password; password confirmation for users without one |
+| `GET /settings/security`             | `security.edit`                      | Verified, password confirmation                                         |
+| `POST /settings/password`            | `user-password.store`                | Verified, password confirmation, no password yet                        |
+| `PUT /settings/password`             | `user-password.update`               | Verified, current password                                              |
+| `GET /settings/appearance`           | `appearance.edit`                    | Verified                                                                |
 
 The two-factor management endpoints live under `/user/two-factor-*`. Run `php artisan route:list` for the complete list.
 
@@ -67,14 +94,15 @@ The two-factor management endpoints live under `/user/two-factor-*`. Run `php ar
 
 **Rate limits.**
 
-| Endpoint                                  | Limit                            |
-| ----------------------------------------- | -------------------------------- |
-| Login                                     | 5 per minute per email and IP    |
-| Two-factor challenge                      | 5 per minute per login attempt   |
-| Passkeys                                  | 10 per minute per credential, IP |
-| Email verification, password confirmation | 6 per minute                     |
-| Change password                           | 6 per minute                     |
-| Registration, password reset form         | None at the route level          |
+| Endpoint                                  | Limit                             |
+| ----------------------------------------- | --------------------------------- |
+| Login                                     | 5 per minute per email and IP     |
+| Two-factor challenge                      | 5 per minute per login attempt    |
+| Passkeys                                  | 10 per minute per credential, IP  |
+| Email verification, password confirmation | 6 per minute                      |
+| Social login                              | 10 per minute per endpoint and IP |
+| Set or change password                    | 6 per minute                      |
+| Registration, password reset form         | None at the route level           |
 
 Password reset emails are still limited to one per 60 seconds per account. Add a limiter for registration before launching a public product.
 
@@ -120,6 +148,50 @@ Step 2 is required: Wayfinder generates nothing for a disabled route, so a lefto
 
 The same applies to the other features. Before disabling one, find the pages that import its routes, for example `grep -rn "@/routes/two-factor" resources/js`. Disabling email verification also means removing `MustVerifyEmail` from `User` and the `verified` middleware from the routes.
 
+### Set up Google login
+
+Google login is on by default, but the button stays hidden and its endpoints return 404 until both credentials are set.
+
+1. In the [Google Cloud console](https://console.cloud.google.com/auth/clients), pick a project and complete the consent screen. The app only asks for the name, email address, and profile, so add no other scopes.
+2. Create a client of type **Web application**. Under **Authorized redirect URIs** add `<APP_URL>/auth/google/callback`, one entry per environment.
+3. Copy the secret straight away, because Google shows it only once. Set both values in `.env`, or in the platform's environment on a server:
+
+    ```dotenv
+    GOOGLE_CLIENT_ID=
+    GOOGLE_CLIENT_SECRET=
+    ```
+
+4. Run `php artisan config:clear` and open `/login`. "Continue with Google" appears.
+
+**Local addresses.** Google accepts `http` only for `localhost`, and refuses domains without a public ending, which includes the `.test` domains of Herd. To try it locally, register `http://localhost:8000/auth/google/callback`, set `APP_URL=http://localhost:8000`, and run `composer dev`. Open exactly that address: on `127.0.0.1` the login loses its session.
+
+**When it fails.**
+
+- `redirect_uri_mismatch` on Google's page: the registered address differs from `<APP_URL>/auth/google/callback`. The scheme, port, and trailing slash must match exactly.
+- "Could not continue with Google" on every attempt: the session is lost on the way back. Keep `SESSION_SAME_SITE` at `lax`, the default; `strict` drops the session cookie when Google redirects back. Other causes, such as a wrong secret, are in the log.
+
+### Switch Google login off
+
+Comment out `'google'` in `modules/Identity/config/identity.php`, then update the "by default" test in `modules/Identity/tests/Feature/Auth/SocialLoginTest.php`. The button disappears and the endpoints return 404; no page or route needs editing. To switch it off in one environment only, leave its credentials empty.
+
+Do this with existing users in mind:
+
+- Users who have a password log in with it as before.
+- Users who only ever used Google cannot log in until they set a password through "Forgot password". Tell them first, and keep `Features::resetPasswords()` on.
+- Nobody is logged out. Switching Google on again brings the links back; users who reset their password meanwhile need a Gmail or Google Workspace address to be linked again.
+
+### Add another social provider
+
+Example: GitHub.
+
+1. `config/services.php`: add `github` with `client_id`, `client_secret`, and `'redirect' => '/auth/github/callback'`. [Socialite](https://laravel.com/docs/socialite) lists the providers it supports; others need a community package.
+2. `modules/Identity/config/identity.php`: add `'github'` to the list.
+3. `SocialProviders::verifiedEmail()`: add a `match` arm that returns true only when the provider says it verified the email. Until you do, that provider can neither create nor link an account. Do the same in `hostsMailbox()` only if the provider also runs the mailbox, as Google does for Gmail; most providers do not, and then existing users keep using their password. Never return true unconditionally in either: a stranger could get into an existing account.
+4. `resources/js/components/social-login.tsx`: add the icon. The button text comes from the provider name ("Github"); change `SocialProviders::label()` if the spelling matters.
+5. Cover each new `match` arm in `SocialLoginTest`, including the refusals.
+
+Routes, buttons, confirmation, and rate limits pick up the new provider from the list.
+
 ### Enable passkeys
 
 1. Uncomment `Features::passkeys([...])` in `config/fortify.php`.
@@ -146,14 +218,17 @@ Set `home` in `config/fortify.php`. For a destination that depends on the user, 
 
 ## Testing
 
-| Need                                   | Use                                                       |
-| -------------------------------------- | --------------------------------------------------------- |
-| Verified user                          | `User::factory()->create()` (password: `password`)        |
-| Unverified user                        | `User::factory()->unverified()->create()`                 |
-| User with two-factor on                | `User::factory()->withTwoFactor()->create()`              |
-| Skip the password confirmation screen  | `->withSession(['auth.password_confirmed_at' => time()])` |
-| Test that depends on a Fortify feature | `$this->skipUnlessFortifyHas(Features::registration())`   |
-| Passkeys on for one test               | `$this->enablePasskeys()`                                 |
+| Need                                   | Use                                                                                   |
+| -------------------------------------- | ------------------------------------------------------------------------------------- |
+| Verified user                          | `User::factory()->create()` (password: `password`)                                    |
+| Unverified user                        | `User::factory()->unverified()->create()`                                             |
+| User with two-factor on                | `User::factory()->withTwoFactor()->create()`                                          |
+| Skip the password confirmation screen  | `->withSession(['auth.password_confirmed_at' => time()])`                             |
+| User without a password                | `User::factory()->withoutPassword()->create()`                                        |
+| Linked Google account                  | `SocialAccount::factory()->for($user)->create()`                                      |
+| Google login on for one test           | `$this->configureGoogleLogin()`, with `Socialite::fake('google', ...)` for the answer |
+| Test that depends on a Fortify feature | `$this->skipUnlessFortifyHas(Features::registration())`                               |
+| Passkeys on for one test               | `$this->enablePasskeys()`                                                             |
 
 ```bash
 php artisan test --compact modules/Identity/tests

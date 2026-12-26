@@ -124,3 +124,37 @@ test('correct password must be provided to delete account', function () {
 
     expect($user->fresh())->not->toBeNull();
 });
+
+test('a user without a password must confirm before deleting their account', function () {
+    $user = User::factory()->withoutPassword()->create();
+
+    $this->actingAs($user)
+        ->from(route('profile.edit'))
+        ->delete(route('profile.destroy'))
+        ->assertRedirect(route('password.confirm'));
+
+    expect($user->fresh())->not->toBeNull();
+});
+
+test('a user without a password can delete their account after confirming', function () {
+    $user = User::factory()->withoutPassword()->create();
+
+    $this->actingAs($user)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->delete(route('profile.destroy'))
+        ->assertRedirect(route('home'));
+
+    $this->assertGuest();
+    expect($user->fresh())->toBeNull();
+});
+
+test('a recent confirmation does not replace the password of a user who has one', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->delete(route('profile.destroy'))
+        ->assertSessionHasErrors('password');
+
+    expect($user->fresh())->not->toBeNull();
+});

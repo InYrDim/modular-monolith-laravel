@@ -97,3 +97,57 @@ test('correct password must be provided to update password', function () {
         ->assertSessionHasErrors('current_password')
         ->assertRedirect(route('security.edit'));
 });
+
+test('a user without a password can set one after confirming', function () {
+    $user = User::factory()->withoutPassword()->create();
+
+    $this->actingAs($user)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->from(route('security.edit'))
+        ->post(route('user-password.store'), [
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('security.edit'));
+
+    expect(Hash::check('new-password', (string) $user->refresh()->password))->toBeTrue();
+});
+
+test('setting a first password requires a recent confirmation', function () {
+    $user = User::factory()->withoutPassword()->create();
+
+    $this->actingAs($user)
+        ->post(route('user-password.store'), [
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
+        ])
+        ->assertRedirect(route('password.confirm'));
+
+    expect($user->refresh()->hasPassword())->toBeFalse();
+});
+
+test('a user with a password cannot replace it without the current one', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->post(route('user-password.store'), [
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
+        ])
+        ->assertForbidden();
+
+    expect(Hash::check('password', (string) $user->refresh()->password))->toBeTrue();
+});
+
+test('security page tells whether the user has a password', function (bool $hasPassword) {
+    $user = $hasPassword
+        ? User::factory()->create()
+        : User::factory()->withoutPassword()->create();
+
+    $this->actingAs($user)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->get(route('security.edit'))
+        ->assertInertia(fn (Assert $page) => $page->where('hasPassword', $hasPassword));
+})->with(['with a password' => true, 'without a password' => false]);

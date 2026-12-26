@@ -17,6 +17,18 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
+     * Turn on Google login, which stays hidden until its credentials are set.
+     */
+    protected function configureGoogleLogin(): void
+    {
+        config([
+            'identity.social_providers' => ['google'],
+            'services.google.client_id' => 'google-client-id',
+            'services.google.client_secret' => 'google-client-secret',
+        ]);
+    }
+
+    /**
      * Enable passkeys, which are off by default, and register their routes.
      */
     protected function enablePasskeys(): void

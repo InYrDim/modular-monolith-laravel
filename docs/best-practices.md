@@ -14,7 +14,7 @@ The conventions of this template, with the code that shows each one. General Lar
 - Import from another module only through its `Contracts`. If the contract you need does not exist, create it in the same change as the code that uses it.
 - Return DTOs from contracts, never Eloquent models. Fetch in bulk (`summaries(array $ids)`), so a list page makes one call instead of one per row.
 - Store the foreign ID, without an Eloquent relationship to the other module. Handle an ID whose record is gone.
-- Prefix tables with the module name (`billing_invoices`) so ownership is visible in the database.
+- Prefix tables with the module name (`billing_invoices`) so ownership is visible in the database. `Identity` is the exception: `users`, `passkeys`, and `social_accounts` keep their conventional names.
 - Register listeners and commands in the module provider. They are not discovered, and a missing listener fails silently.
 
 The `example/billing` branch shows all of this in one diff: `git diff main...origin/example/billing`.

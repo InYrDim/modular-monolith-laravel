@@ -14,6 +14,7 @@ use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 use Modules\Identity\Actions\Fortify\CreateNewUser;
 use Modules\Identity\Actions\Fortify\ResetUserPassword;
+use Modules\Identity\Support\SocialProviders;
 
 class IdentityServiceProvider extends ServiceProvider
 {
@@ -22,7 +23,7 @@ class IdentityServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->mergeConfigFrom(__DIR__.'/../../config/identity.php', 'identity');
     }
 
     /**
@@ -59,6 +60,8 @@ class IdentityServiceProvider extends ServiceProvider
             'canResetPassword' => Features::enabled(Features::resetPasswords()),
             'status' => $request->session()->get('status'),
             'passkeyRoutes' => $this->passkeyRoutes('passkey.login-options', 'passkey.login'),
+            'socialProviders' => app(SocialProviders::class)->loginButtons(),
+            'socialError' => $request->session()->get('socialError'),
         ]));
 
         Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/reset-password', [
@@ -77,12 +80,16 @@ class IdentityServiceProvider extends ServiceProvider
 
         Fortify::registerView(fn () => Inertia::render('auth/register', [
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
+            'socialProviders' => app(SocialProviders::class)->loginButtons(),
         ]));
 
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));
 
-        Fortify::confirmPasswordView(fn () => Inertia::render('auth/confirm-password', [
+        Fortify::confirmPasswordView(fn (Request $request) => Inertia::render('auth/confirm-password', [
+            'hasPassword' => $request->user()->hasPassword(),
             'passkeyRoutes' => $this->passkeyRoutes('passkey.confirm-options', 'passkey.confirm'),
+            'socialProviders' => app(SocialProviders::class)->confirmationButtons($request->user()),
+            'socialError' => $request->session()->get('socialError'),
         ]));
     }
 
@@ -119,6 +126,10 @@ class IdentityServiceProvider extends ServiceProvider
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
 
             return Limit::perMinute(5)->by($throttleKey);
+        });
+
+        RateLimiter::for('social', function (Request $request) {
+            return Limit::perMinute(10)->by($request->route()?->getName().'|'.$request->ip());
         });
 
         RateLimiter::for('passkeys', function (Request $request) {

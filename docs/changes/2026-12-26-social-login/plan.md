@@ -77,3 +77,15 @@ Tests, using Socialite's fake:
 Commands that must pass: `composer test`, `npm run check`, `npm run types:check`, `npm run build`.
 
 Manual check: `/login`, `/register`, and `/settings/security` in the browser with placeholder credentials. The owner tries one real Google login before release.
+
+## Changes during the build
+
+- Added `src/Exceptions/SocialLoginRefused.php`, which carries the reason a login is refused, and `src/Actions/Fortify/ChallengeSocialLogin.php`, which reuses Fortify's own two-factor redirect instead of copying its session keys.
+- The confirmation page is now titled "Confirm access", since a password is no longer the only way to confirm.
+- Added a case to `AuthenticationTest.php`: password login fails for a user without a password.
+- `tests/TestCase.php`: `configureGoogleLogin()`, so the tests keep passing in a product that switches Google off. Only the "by default" test needs editing there.
+- `docs/best-practices.md`: names `Identity` as the exception to the table prefix rule. The spec's `social_accounts` stays.
+- `src/Actions/Fortify/ResetUserPassword.php`: a password reset removes the linked accounts. Found in the security review: without it, someone who changes the email of their own Google account to a victim's address keeps access after the victim takes the account over with a reset. Requirement 19 still holds, since changing the email alone keeps the link.
+- Requirement 7 was narrowed after the security review, approved by inyrdim: an existing account is linked only when Google hosts its mailbox. `SocialProviders::hostsMailbox()` decides that.
+- `ResolveSocialUser` compares the email again in PHP, because MySQL's default collation also matches accented lookalikes. The suite runs on SQLite and cannot show the difference.
+- The rate limit counts per endpoint and IP address, so starting a login and returning from Google do not use up each other's requests.

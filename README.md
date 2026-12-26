@@ -6,13 +6,13 @@ Full documentation: [docs/README.md](docs/README.md).
 
 ## Stack
 
-| Layer    | Technology                                        |
-| -------- | ------------------------------------------------- |
-| Backend  | PHP 8.4+, Laravel 13, Laravel Fortify, Log Viewer |
-| Frontend | React 19, TypeScript, Inertia v3                  |
-| Styling  | Tailwind CSS 4, Radix UI, Sonner                  |
-| Build    | Vite+ (`vp`), Laravel Wayfinder                   |
-| Quality  | Pest 5, PHPStan/Larastan level 7, Laravel Pint    |
+| Layer    | Technology                                                           |
+| -------- | -------------------------------------------------------------------- |
+| Backend  | PHP 8.4+, Laravel 13, Laravel Fortify, Laravel Socialite, Log Viewer |
+| Frontend | React 19, TypeScript, Inertia v3                                     |
+| Styling  | Tailwind CSS 4, Radix UI, Sonner                                     |
+| Build    | Vite+ (`vp`), Laravel Wayfinder                                      |
+| Quality  | Pest 5, PHPStan/Larastan level 7, Laravel Pint                       |
 
 ## Requirements
 
@@ -50,9 +50,9 @@ Services, the Postgres and Redis overlay, and configuration are described in [do
 
 ## Authentication
 
-Fortify provides registration, login, email verification, password reset, password confirmation, and two-factor authentication with recovery codes. Passkeys are implemented but off by default; uncomment `Features::passkeys()` in `config/fortify.php` to enable them. The settings area supports profile updates, password changes, and appearance preferences.
+Fortify provides registration, login, email verification, password reset, password confirmation, and two-factor authentication with recovery codes. Login with Google is on by default and appears once `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. Passkeys are implemented but off by default; uncomment `Features::passkeys()` in `config/fortify.php` to enable them. The settings area supports profile updates, password changes, and appearance preferences.
 
-Flows, routes, security defaults, and common changes such as closing registration are in [docs/authentication.md](docs/authentication.md).
+Flows, routes, security defaults, and common changes such as setting up Google login or closing registration are in [docs/authentication.md](docs/authentication.md).
 
 ## Log Viewer
 
@@ -66,7 +66,7 @@ One deployable Laravel application with explicit module boundaries:
 
 ```text
 app/                      Host glue: base controller, middleware, service provider
-modules/Identity/         Users, auth, 2FA, passkeys (off by default), profile and security settings
+modules/Identity/         Users, auth, Google login, 2FA, passkeys (off by default), profile and security settings
 bootstrap/providers.php   Registers host and module service providers
 routes/web.php            Host routes (home, dashboard)
 resources/js/             React pages, layouts, components, generated Wayfinder code

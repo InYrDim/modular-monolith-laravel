@@ -11,24 +11,36 @@ import { register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 import PasskeyVerify from '@/components/passkey-verify';
-import type { PasskeyRoutes } from '@/types/auth';
+import SocialLogin from '@/components/social-login';
+import type { PasskeyRoutes, SocialProvider } from '@/types/auth';
 
 type Props = {
     status?: string;
     canResetPassword: boolean;
     passkeyRoutes: PasskeyRoutes | null;
+    socialProviders: SocialProvider[];
+    socialError: string | null;
 };
 
 export default function Login({
     status,
     canResetPassword,
     passkeyRoutes,
+    socialProviders,
+    socialError,
 }: Props) {
     return (
         <>
             <Head title="Log in" />
 
-            {passkeyRoutes && <PasskeyVerify routes={passkeyRoutes} />}
+            {passkeyRoutes && (
+                <PasskeyVerify
+                    routes={passkeyRoutes}
+                    separator={socialProviders.length > 0 ? 'Or' : undefined}
+                />
+            )}
+
+            <SocialLogin providers={socialProviders} error={socialError} />
 
             <Form
                 {...store.form()}

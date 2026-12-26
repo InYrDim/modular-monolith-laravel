@@ -28,6 +28,8 @@ Keep the original history only if you want the template's commits; a fresh histo
 
 `config/fortify.php` enables registration, password reset, email verification, and two-factor authentication. Disable what the product does not allow — `Features::registration()` for invite-only products. The pages that import a disabled route must change too; [authentication.md](authentication.md#close-registration) lists the steps. Keep `emailVerification` and `twoFactorAuthentication` unless you have a reason not to.
 
+Login with Google is on by default, but stays hidden until you set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. [authentication.md](authentication.md#set-up-google-login) explains how to get them, and how to [switch it off](authentication.md#switch-google-login-off) if the product does not want it. Decide before launch: users who sign up through Google have no password to fall back on.
+
 Passkeys are implemented but off by default. To enable them, uncomment `Features::passkeys()` in `config/fortify.php`, run `php artisan wayfinder:generate --with-form`, and update the "by default" tests in `modules/Identity/tests/Feature/Auth/PasskeyTest.php`.
 
 ## 4. Remove remaining placeholders
@@ -76,6 +78,7 @@ The first `migrate` creates `database/database.sqlite` if it does not exist.
 - `SESSION_SECURE_COOKIE=true`, plus `SESSION_DOMAIN` and `SESSION_SAME_SITE` if the session has to cross subdomains
 - `TRUSTED_PROXIES` set to the load balancer or proxy ranges when TLS terminates upstream, so the application sees the original scheme. Never set it to `*` on an internet-reachable host
 - Host trust: `bootstrap/app.php` enables `trustHosts()`, which trusts `APP_URL` and its subdomains. It is inactive while `APP_ENV=local`; in every other environment a wrong `APP_URL` rejects every request with HTTP 400
+- Google login: register the production callback address at Google, set its credentials, and log in once with a real account. The tests use a fake and do not prove the connection. Without credentials the button stays hidden
 - Queue worker and scheduler running (Supervisor or Laravel Cloud)
 - Real mail transport, verified domain, and a test send
 - Backups for the database and `storage/`

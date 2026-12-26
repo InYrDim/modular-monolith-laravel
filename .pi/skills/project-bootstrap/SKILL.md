@@ -32,9 +32,11 @@ Keep the original history only if the template's commits are wanted; a fresh his
 
 ## 3. Review auth defaults
 
-`config/fortify.php` enables registration, password reset, email verification, and two-factor authentication. Passkeys are implemented but off by default. Disable what the product does not allow — `Features::registration()` for invite-only products. Keep `emailVerification` and `twoFactorAuthentication` unless there is a reason not to.
+`config/fortify.php` enables registration, password reset, email verification, and two-factor authentication. Login with Google is on by default but hidden until its credentials are set. Passkeys are implemented but off by default. Disable what the product does not allow — `Features::registration()` for invite-only products. Keep `emailVerification` and `twoFactorAuthentication` unless there is a reason not to.
 
-Pages import the routes of these features, so switching one on or off also means editing pages and tests. Follow "Common changes" in `docs/authentication.md`.
+Ask the user whether the product wants Google login. If yes, follow "Set up Google login" in `docs/authentication.md`; the user creates the credentials and writes them to `.env`. If no, follow "Switch Google login off" there.
+
+Pages import the routes of the Fortify features, so switching one on or off also means editing pages and tests. Follow "Common changes" in `docs/authentication.md`.
 
 ## 4. Remove remaining placeholders
 
@@ -77,6 +79,7 @@ The first `migrate` creates `database/database.sqlite` if it does not exist.
 - `APP_URL` set to the real public origin
 - `SESSION_SECURE_COOKIE=true`, plus `SESSION_DOMAIN` and `SESSION_SAME_SITE` if crossing subdomains
 - `TRUSTED_PROXIES` for upstream TLS termination; never `*` on an internet-reachable host
+- Google login: production callback address registered, credentials set, one real login tried
 - Queue worker and scheduler running
 - Real mail transport, verified domain, test send
 - Backups for the database and `storage/`

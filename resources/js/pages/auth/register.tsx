@@ -8,15 +8,21 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { login } from '@/routes';
 import { store } from '@/routes/register';
+import SocialLogin from '@/components/social-login';
+import type { SocialProvider } from '@/types/auth';
 
 type Props = {
     passwordRules: string;
+    socialProviders: SocialProvider[];
 };
 
-export default function Register({ passwordRules }: Props) {
+export default function Register({ passwordRules, socialProviders }: Props) {
     return (
         <>
             <Head title="Register" />
+
+            <SocialLogin providers={socialProviders} />
+
             <Form
                 {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
