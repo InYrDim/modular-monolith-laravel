@@ -13,12 +13,14 @@ class ProfileDeleteRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
+     * Users without a password are confirmed by ConfirmUserWithoutPassword.
+     *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
-        return [
-            'password' => $this->currentPasswordRules(),
-        ];
+        return $this->user()->hasPassword()
+            ? ['password' => $this->currentPasswordRules()]
+            : [];
     }
 }

@@ -2,15 +2,17 @@
 
 A Laravel 13 application with an Inertia v3 + React 19 frontend, organized as a modular monolith. Authentication and account settings live in `modules/Identity`; the host application stays a thin composition root.
 
+Full documentation: [docs/README.md](docs/README.md).
+
 ## Stack
 
-| Layer    | Technology                                        |
-| -------- | ------------------------------------------------- |
-| Backend  | PHP 8.4+, Laravel 13, Laravel Fortify, Log Viewer |
-| Frontend | React 19, TypeScript, Inertia v3                  |
-| Styling  | Tailwind CSS 4, Radix UI, Sonner                  |
-| Build    | Vite+ (`vp`), Laravel Wayfinder                   |
-| Quality  | Pest 5, PHPStan/Larastan level 7, Laravel Pint    |
+| Layer    | Technology                                                           |
+| -------- | -------------------------------------------------------------------- |
+| Backend  | PHP 8.4+, Laravel 13, Laravel Fortify, Laravel Socialite, Log Viewer |
+| Frontend | React 19, TypeScript, Inertia v3                                     |
+| Styling  | Tailwind CSS 4, Radix UI, Sonner                                     |
+| Build    | Vite+ (`vp`), Laravel Wayfinder                                      |
+| Quality  | Pest 5, PHPStan/Larastan level 7, Laravel Pint                       |
 
 ## Requirements
 
@@ -34,60 +36,23 @@ composer dev
 
 `composer dev` starts the development processes: the HTTP server, Vite, a queue listener, and logs when the platform supports them. Open the URL it prints, by default <http://localhost:8000>.
 
-### Manual setup
-
-```bash
-composer install
-cp .env.example .env
-php artisan key:generate
-php artisan migrate
-npm install
-npm run build
-```
-
-Then start the server and Vite in separate terminals:
-
-```bash
-php artisan serve
-npm run dev
-```
-
-If Laravel Herd serves the project, use the Herd site URL for this directory (for example `https://<directory>.test`) instead of `php artisan serve`, and run `npm run dev` for assets.
+Run `composer setup` once per checkout: it always writes a new `APP_KEY`. For the manual steps, Laravel Herd, another database, and troubleshooting, see [docs/installation.md](docs/installation.md).
 
 ## Docker
 
-The repository ships a production-style image: FrankenPHP (Caddy + PHP 8.4) in classic mode, running as `www-data` on port 8080. Herd or `composer dev` stays the development loop. Use Docker to run or deploy the built app.
+The repository ships a production-style image (FrankenPHP, PHP 8.4) with web, queue, and scheduler services on <http://localhost:8080>:
 
 ```bash
 APP_KEY=$(php artisan key:generate --show) docker compose up -d --build
 ```
 
-`compose.yaml` starts these services:
-
-- `migrate` runs once.
-- `app` serves <http://localhost:8080>, with a healthcheck on `/up`.
-- `queue` runs `queue:work`.
-- `scheduler` runs `schedule:work`.
-
-By default the stack uses SQLite, stored in the `storage` volume. To switch to Postgres and Redis, add the overlay:
-
-```bash
-docker compose -f compose.yaml -f compose.postgres.yaml up -d --build
-```
-
-| File                     | Purpose                                                                                                 |
-| ------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `Dockerfile`             | Multi-stage build: Composer deps, then Vite (with PHP, for Wayfinder), then the slim `production` stage |
-| `docker/entrypoint.sh`   | Creates storage dirs and the SQLite file, then runs `php artisan optimize` at start (never at build)    |
-| `docker/php/php.ini`     | Production PHP overrides (OPcache without timestamp checks, so redeploy to change code)                 |
-| `docker/healthcheck.php` | Hits `/up` with the `APP_URL` host, because `trustHosts()` rejects any other host outside `local`       |
-| `compose.postgres.yaml`  | Postgres 18 and Redis 8 for the database, cache, session, and queue (local credentials only)            |
-
-`APP_ENV` is `production`, so `APP_URL` must match the host the browser uses. To change the port, `APP_URL`, mail, or anything else locally, add a `compose.override.yaml`. In real deployments, set `APP_KEY` and the other secrets in the platform's environment. Set `TRUSTED_PROXIES` when TLS terminates upstream.
+Services, the Postgres and Redis overlay, and configuration are described in [docs/installation.md](docs/installation.md#docker).
 
 ## Authentication
 
-Fortify provides registration, login, email verification, password reset, password confirmation, and two-factor authentication with recovery codes. Passkeys are implemented but off by default; uncomment `Features::passkeys()` in `config/fortify.php` to enable them. The settings area supports profile updates, password changes, and appearance preferences.
+Fortify provides registration, login, email verification, password reset, password confirmation, and two-factor authentication with recovery codes. Login with Google is on by default and appears once `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. Passkeys are implemented but off by default; uncomment `Features::passkeys()` in `config/fortify.php` to enable them. The settings area supports profile updates, password changes, and appearance preferences.
+
+Flows, routes, security defaults, and common changes such as setting up Google login or closing registration are in [docs/authentication.md](docs/authentication.md).
 
 ## Log Viewer
 
@@ -101,12 +66,12 @@ One deployable Laravel application with explicit module boundaries:
 
 ```text
 app/                      Host glue: base controller, middleware, service provider
-modules/Identity/         Users, auth, 2FA, passkeys (off by default), profile and security settings
+modules/Identity/         Users, auth, Google login, 2FA, passkeys (off by default), profile and security settings
 bootstrap/providers.php   Registers host and module service providers
 routes/web.php            Host routes (home, dashboard)
 resources/js/             React pages, layouts, components, generated Wayfinder code
 tests/                    Host feature/unit tests and architecture tests
-docs/architecture/        Module layout and checklists
+docs/                     Installation, authentication, architecture, best practices
 .ai/rules/                Path-scoped rules for AI agents
 ```
 

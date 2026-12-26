@@ -2,6 +2,7 @@
 
 namespace Modules\Identity\Actions\Fortify;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Fortify\Contracts\ResetsUserPasswords;
 use Modules\Identity\Concerns\PasswordValidationRules;
@@ -14,6 +15,10 @@ class ResetUserPassword implements ResetsUserPasswords
     /**
      * Validate and reset the user's forgotten password.
      *
+     * A reset is also how an owner takes back an account someone else got into,
+     * so linked social accounts are removed. The owner's own account is linked
+     * again at their next social login.
+     *
      * @param  array<string, string>  $input
      */
     public function reset(User $user, array $input): void
@@ -22,8 +27,12 @@ class ResetUserPassword implements ResetsUserPasswords
             'password' => $this->passwordRules(),
         ])->validate();
 
-        $user->forceFill([
-            'password' => $input['password'],
-        ])->save();
+        DB::transaction(function () use ($user, $input): void {
+            $user->forceFill([
+                'password' => $input['password'],
+            ])->save();
+
+            $user->socialAccounts()->delete();
+        });
     }
 }

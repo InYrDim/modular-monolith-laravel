@@ -8,6 +8,7 @@ use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Fortify\Features;
+use Modules\Identity\Http\Requests\Settings\PasswordSetRequest;
 use Modules\Identity\Http\Requests\Settings\PasswordUpdateRequest;
 use Modules\Identity\Http\Requests\Settings\TwoFactorAuthenticationRequest;
 
@@ -19,6 +20,7 @@ class SecurityController
     public function edit(TwoFactorAuthenticationRequest $request): Response
     {
         $props = [
+            'hasPassword' => $request->user()->hasPassword(),
             'canManageTwoFactor' => Features::canManageTwoFactorAuthentication(),
             'canManagePasskeys' => Features::canManagePasskeys(),
             'passkeys' => Features::canManagePasskeys()
@@ -49,6 +51,24 @@ class SecurityController
         }
 
         return Inertia::render('settings/security', $props);
+    }
+
+    /**
+     * Set the first password of a user who signed up through a social provider,
+     * and log out their other devices.
+     */
+    public function store(PasswordSetRequest $request): RedirectResponse
+    {
+        $request->user()->update([
+            'password' => $request->validated('password'),
+        ]);
+
+        // Ties this session to the new password; sessions without it are logged out.
+        Auth::login($request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Password set.')]);
+
+        return back();
     }
 
     /**

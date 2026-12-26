@@ -28,6 +28,12 @@ export type PasskeyRoutes = {
     submit: string;
 };
 
+export type SocialProvider = {
+    name: string;
+    label: string;
+    url: string;
+};
+
 export type TwoFactorSetupData = {
     svg: string;
     url: string;

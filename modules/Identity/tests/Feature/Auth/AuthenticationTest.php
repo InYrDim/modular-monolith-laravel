@@ -75,3 +75,14 @@ test('users are rate limited', function () {
 
     $response->assertTooManyRequests();
 });
+
+test('users without a password can not authenticate with one', function (string $password) {
+    $user = User::factory()->withoutPassword()->create();
+
+    $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => $password,
+    ])->assertSessionHasErrors();
+
+    $this->assertGuest();
+})->with(['guess' => 'password', 'empty' => '']);

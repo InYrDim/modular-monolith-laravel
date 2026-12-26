@@ -26,9 +26,11 @@ Keep the original history only if you want the template's commits; a fresh histo
 
 ## 3. Review auth defaults
 
-`config/fortify.php` enables registration, password reset, email verification, and two-factor authentication. Disable what the product does not allow — `Features::registration()` for invite-only products. Keep `emailVerification` and `twoFactorAuthentication` unless you have a reason not to.
+`config/fortify.php` enables registration, password reset, email verification, and two-factor authentication. Disable what the product does not allow — `Features::registration()` for invite-only products. The pages that import a disabled route must change too; [authentication.md](authentication.md#close-registration) lists the steps. Keep `emailVerification` and `twoFactorAuthentication` unless you have a reason not to.
 
-Passkeys are implemented but off by default. To enable them, uncomment `Features::passkeys()` in `config/fortify.php`, run `php artisan wayfinder:generate`, and update the "by default" tests in `modules/Identity/tests/Feature/Auth/PasskeyTest.php`.
+Login with Google is on by default, but stays hidden until you set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. [authentication.md](authentication.md#set-up-google-login) explains how to get them, and how to [switch it off](authentication.md#switch-google-login-off) if the product does not want it. Decide before launch: users who sign up through Google have no password to fall back on.
+
+Passkeys are implemented but off by default. To enable them, uncomment `Features::passkeys()` in `config/fortify.php`, run `php artisan wayfinder:generate --with-form`, and update the "by default" tests in `modules/Identity/tests/Feature/Auth/PasskeyTest.php`.
 
 ## 4. Remove remaining placeholders
 
@@ -58,7 +60,7 @@ The skill directories are duplicated per tool on purpose. Update them together w
 | Queue    | `database`          | Redis; run a worker and a scheduler            |
 | Mail     | `log`               | A real provider with a verified sending domain |
 
-Deploying with containers? The `Dockerfile` and `compose.yaml` are a general production starting point (FrankenPHP, plus web, queue, and scheduler roles); see the README "Docker" section.
+Deploying with containers? The `Dockerfile` and `compose.yaml` are a general production starting point (FrankenPHP, plus web, queue, and scheduler roles); see [installation.md](installation.md#docker).
 
 ## 7. First run
 
@@ -76,6 +78,7 @@ The first `migrate` creates `database/database.sqlite` if it does not exist.
 - `SESSION_SECURE_COOKIE=true`, plus `SESSION_DOMAIN` and `SESSION_SAME_SITE` if the session has to cross subdomains
 - `TRUSTED_PROXIES` set to the load balancer or proxy ranges when TLS terminates upstream, so the application sees the original scheme. Never set it to `*` on an internet-reachable host
 - Host trust: `bootstrap/app.php` enables `trustHosts()`, which trusts `APP_URL` and its subdomains. It is inactive while `APP_ENV=local`; in every other environment a wrong `APP_URL` rejects every request with HTTP 400
+- Google login: register the production callback address at Google, set its credentials, and log in once with a real account. The tests use a fake and do not prove the connection. Without credentials the button stays hidden
 - Queue worker and scheduler running (Supervisor or Laravel Cloud)
 - Real mail transport, verified domain, and a test send
 - Backups for the database and `storage/`
@@ -95,7 +98,7 @@ A 200 on the second line means host trust is not in effect — usually because `
 ## 9. What this template deliberately does not include
 
 - **API scaffolding.** No `routes/api.php` and no Sanctum. If a module needs an API, decide the host contract first (version prefix, throttling, guard, CSRF stance) as described in `docs/architecture/modules.md`.
-- **Events implementation.** The cross-module event convention is documented, but no event, listener, or outbox exists until a module needs one.
+- **Events implementation.** The cross-module event convention is documented, but no module publishes an event, and no outbox exists, until a module needs one.
 - **A shared module kernel.** Provider boilerplate is duplicated per module on purpose; revisit at four or five modules.
 
 ## Worked example
