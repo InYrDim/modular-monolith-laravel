@@ -37,6 +37,27 @@ The host keeps framework glue only:
 | `tests/Feature/`, `tests/Unit/`, `tests/Arch/` | Host tests and boundary tests                   |
 | `resources/`                                   | Shared Inertia/React frontend (not modularized) |
 
+## Request lifecycle
+
+1. `bootstrap/app.php` handles the request: trusted hosts, cookies, and the `web` middleware that share appearance and Inertia props.
+2. The route comes from the host (`routes/web.php`), from a module (`modules/<Name>/routes/web.php`, loaded by its provider), or from Fortify.
+3. The module's controller validates through a Form Request, works with its own models, and reads other modules through their contracts.
+4. `Inertia::render('<area>/<page>')` picks `resources/js/pages/<area>/<page>.tsx`, and `resources/js/app.tsx` picks the layout from that name.
+
+## Host defaults
+
+These apply to every module. They are set in `AppServiceProvider` unless noted.
+
+| Default                                           | Effect                                                                       |
+| ------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `Date::use(CarbonImmutable::class)`               | Date methods return a new object instead of changing the original            |
+| `DB::prohibitDestructiveCommands()` in production | `migrate:fresh`, `refresh`, `reset`, `rollback`, and `db:wipe` refuse to run |
+| `Password::defaults()`                            | One password policy for every form, strict in production                     |
+| `URL::forceRootUrl()`, and `https` in production  | Absolute URLs always use `APP_URL`                                           |
+| `trustHosts()` in `bootstrap/app.php`             | Requests for other hosts are rejected outside `local`                        |
+| `viewLogViewer` gate                              | `/log-viewer` opens only in `local`                                          |
+| Shared props in `HandleInertiaRequests`           | Every page receives `name`, `auth.user`, and `sidebarOpen`                   |
+
 ## Dependency rules
 
 1. Module code never depends on the host namespace `App\`.

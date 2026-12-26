@@ -32,7 +32,9 @@ Keep the original history only if the template's commits are wanted; a fresh his
 
 ## 3. Review auth defaults
 
-`config/fortify.php` enables registration, password reset, email verification, two-factor authentication, and passkeys. Disable what the product does not allow — `Features::registration()` for invite-only products, passkeys if only passwords. Keep `emailVerification` and `twoFactorAuthentication` unless there is a reason not to.
+`config/fortify.php` enables registration, password reset, email verification, and two-factor authentication. Passkeys are implemented but off by default. Disable what the product does not allow — `Features::registration()` for invite-only products. Keep `emailVerification` and `twoFactorAuthentication` unless there is a reason not to.
+
+Pages import the routes of these features, so switching one on or off also means editing pages and tests. Follow "Common changes" in `docs/authentication.md`.
 
 ## 4. Remove remaining placeholders
 

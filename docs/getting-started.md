@@ -26,9 +26,9 @@ Keep the original history only if you want the template's commits; a fresh histo
 
 ## 3. Review auth defaults
 
-`config/fortify.php` enables registration, password reset, email verification, and two-factor authentication. Disable what the product does not allow — `Features::registration()` for invite-only products. Keep `emailVerification` and `twoFactorAuthentication` unless you have a reason not to.
+`config/fortify.php` enables registration, password reset, email verification, and two-factor authentication. Disable what the product does not allow — `Features::registration()` for invite-only products. The pages that import a disabled route must change too; [authentication.md](authentication.md#close-registration) lists the steps. Keep `emailVerification` and `twoFactorAuthentication` unless you have a reason not to.
 
-Passkeys are implemented but off by default. To enable them, uncomment `Features::passkeys()` in `config/fortify.php`, run `php artisan wayfinder:generate`, and update the "by default" tests in `modules/Identity/tests/Feature/Auth/PasskeyTest.php`.
+Passkeys are implemented but off by default. To enable them, uncomment `Features::passkeys()` in `config/fortify.php`, run `php artisan wayfinder:generate --with-form`, and update the "by default" tests in `modules/Identity/tests/Feature/Auth/PasskeyTest.php`.
 
 ## 4. Remove remaining placeholders
 
@@ -58,7 +58,7 @@ The skill directories are duplicated per tool on purpose. Update them together w
 | Queue    | `database`          | Redis; run a worker and a scheduler            |
 | Mail     | `log`               | A real provider with a verified sending domain |
 
-Deploying with containers? The `Dockerfile` and `compose.yaml` are a general production starting point (FrankenPHP, plus web, queue, and scheduler roles); see the README "Docker" section.
+Deploying with containers? The `Dockerfile` and `compose.yaml` are a general production starting point (FrankenPHP, plus web, queue, and scheduler roles); see [installation.md](installation.md#docker).
 
 ## 7. First run
 

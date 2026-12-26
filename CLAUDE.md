@@ -37,4 +37,4 @@ Add a line here when the same mistake happens twice.
 - Reaching into another module's `Models`/`Actions` instead of adding a consumer-driven contract.
 - Scaffolding `src/Contracts`, provider wiring, or API routes "for later". Add them only when something uses them.
 - Forgetting to register module listeners/commands in the module provider (they are not auto-discovered).
-- Forgetting `php artisan wayfinder:generate` after changing routes or controllers.
+- Forgetting `php artisan wayfinder:generate --with-form` after changing routes or controllers. Without `--with-form` the `.form()` helpers the pages use are missing.
