@@ -38,8 +38,8 @@ Small changes (one obvious edit, no schema, auth, or boundary impact) skip the a
 
 ## One-time repository setup
 
-1. Add the `ANTHROPIC_API_KEY` repository secret to enable `.github/workflows/claude-review.yml`. The job skips without it.
-2. Protect `main`: require a PR, the `tests` check, and one human approval.
+1. Add the `ANTHROPIC_API_KEY` repository secret to enable `.github/workflows/claude-review.yml`. Without it, the `review` check passes without reviewing anything.
+2. Protect `main`: require a PR, the `ci` check (the job in `tests.yml`), and one human approval. Do not require `audit`: it only runs when a lock file changes, so other PRs would wait for it forever. Working alone? Leave the approval out, because GitHub does not let you approve your own PR.
 3. Turn on Dependabot alerts and security updates under **Settings → Advanced Security**. The weekly updates in `.github/dependabot.yml` work without them.
 4. Production releases: the Bash hook blocks production deploy or `--env=production` commands unless a human starts the session with `RELEASE_APPROVAL` set.
 
