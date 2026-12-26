@@ -54,13 +54,17 @@ class SecurityController
     }
 
     /**
-     * Set the first password of a user who signed up through a social provider.
+     * Set the first password of a user who signed up through a social provider,
+     * and log out their other devices.
      */
     public function store(PasswordSetRequest $request): RedirectResponse
     {
         $request->user()->update([
             'password' => $request->validated('password'),
         ]);
+
+        // Ties this session to the new password; sessions without it are logged out.
+        Auth::login($request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Password set.')]);
 

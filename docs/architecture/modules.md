@@ -48,15 +48,16 @@ The host keeps framework glue only:
 
 These apply to every module. They are set in `AppServiceProvider` unless noted.
 
-| Default                                           | Effect                                                                       |
-| ------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `Date::use(CarbonImmutable::class)`               | Date methods return a new object instead of changing the original            |
-| `DB::prohibitDestructiveCommands()` in production | `migrate:fresh`, `refresh`, `reset`, `rollback`, and `db:wipe` refuse to run |
-| `Password::defaults()`                            | One password policy for every form, strict in production                     |
-| `URL::forceRootUrl()`, and `https` in production  | Absolute URLs always use `APP_URL`                                           |
-| `trustHosts()` in `bootstrap/app.php`             | Requests for other hosts are rejected outside `local`                        |
-| `viewLogViewer` gate                              | `/log-viewer` opens only in `local`                                          |
-| Shared props in `HandleInertiaRequests`           | Every page receives `name`, `auth.user`, and `sidebarOpen`                   |
+| Default                                           | Effect                                                                                                  |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `Date::use(CarbonImmutable::class)`               | Date methods return a new object instead of changing the original                                       |
+| `DB::prohibitDestructiveCommands()` in production | `migrate:fresh`, `refresh`, `reset`, `rollback`, and `db:wipe` refuse to run                            |
+| `Password::defaults()`                            | One password policy for every form, strict in production                                                |
+| `URL::forceRootUrl()`, and `https` in production  | Absolute URLs always use `APP_URL`. `wayfinder:generate` runs without it, so frontend URLs are relative |
+| `authenticateSessions()` in `bootstrap/app.php`   | A new password logs the user out on every other device                                                  |
+| `trustHosts()` in `bootstrap/app.php`             | Requests for other hosts are rejected outside `local`                                                   |
+| `viewLogViewer` gate                              | `/log-viewer` opens only in `local`                                                                     |
+| Shared props in `HandleInertiaRequests`           | Every page receives `name`, `auth.user`, and `sidebarOpen`                                              |
 
 ## Dependency rules
 

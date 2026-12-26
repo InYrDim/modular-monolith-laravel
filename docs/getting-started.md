@@ -98,7 +98,7 @@ A 200 on the second line means host trust is not in effect — usually because `
 ## 9. What this template deliberately does not include
 
 - **API scaffolding.** No `routes/api.php` and no Sanctum. If a module needs an API, decide the host contract first (version prefix, throttling, guard, CSRF stance) as described in `docs/architecture/modules.md`.
-- **Events implementation.** The cross-module event convention is documented, but no event, listener, or outbox exists until a module needs one.
+- **Events implementation.** The cross-module event convention is documented, but no module publishes an event, and no outbox exists, until a module needs one.
 - **A shared module kernel.** Provider boilerplate is duplicated per module on purpose; revisit at four or five modules.
 
 ## Worked example

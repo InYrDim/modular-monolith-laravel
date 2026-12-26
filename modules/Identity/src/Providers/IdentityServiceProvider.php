@@ -2,8 +2,10 @@
 
 namespace Modules\Identity\Providers;
 
+use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -14,6 +16,7 @@ use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 use Modules\Identity\Actions\Fortify\CreateNewUser;
 use Modules\Identity\Actions\Fortify\ResetUserPassword;
+use Modules\Identity\Listeners\MarkSessionWithoutPassword;
 use Modules\Identity\Support\SocialProviders;
 
 class IdentityServiceProvider extends ServiceProvider
@@ -36,6 +39,8 @@ class IdentityServiceProvider extends ServiceProvider
         $this->configureActions();
         $this->configureViews();
         $this->configureRateLimiting();
+
+        Event::listen(Login::class, MarkSessionWithoutPassword::class);
 
         if (! $this->app->routesAreCached()) {
             Route::middleware('web')->group(__DIR__.'/../../routes/web.php');

@@ -15,6 +15,7 @@ Authentication is session-based and built on [Laravel Fortify](https://laravel.c
 | Which account a social login opens              | `modules/Identity/src/Actions/ResolveSocialUser.php`                                                                  |
 | Social login endpoints, provider rules          | `modules/Identity/src/Http/Controllers/SocialLoginController.php`, `modules/Identity/src/Support/SocialProviders.php` |
 | Validation rules for profile and password       | `modules/Identity/src/Concerns/`                                                                                      |
+| Ending sessions when a password is set          | `bootstrap/app.php`, `modules/Identity/src/Listeners/MarkSessionWithoutPassword.php`                                  |
 | Profile, password, and account deletion         | `modules/Identity/src/Http/Controllers/Settings/`                                                                     |
 | User model, factory, migrations                 | `modules/Identity/src/Models/User.php`, `modules/Identity/database/`                                                  |
 | Password policy, URL pinning                    | `app/Providers/AppServiceProvider.php`                                                                                |
@@ -52,7 +53,7 @@ Not included: roles and permissions, API tokens. Design the roles model early if
 
 The limit on other addresses follows [Google's advice](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token): Google checked such an address once, when the Google account was created, and it may have a new owner since. Those users keep logging in with their password.
 
-Two-factor authentication still applies after Google. The link is stored in `social_accounts` under Google's user ID, so changing the email address on either side keeps it. No Google tokens are stored.
+Two-factor authentication still applies after Google. There is no "Remember me", so the login lasts as long as the session. The link is stored in `social_accounts` under Google's user ID, so changing the email address on either side keeps it. No Google tokens are stored.
 
 Resetting a forgotten password removes the links, because it is also how an owner takes back an account someone else got into. At the next Google login the account is linked again under the same rules as any existing account, so users whose address is not on Gmail or Google Workspace log in with their password from then on.
 
@@ -105,6 +106,8 @@ The two-factor management endpoints live under `/user/two-factor-*`. Run `php ar
 | Registration, password reset form         | None at the route level           |
 
 Password reset emails are still limited to one per 60 seconds per account. Add a limiter for registration before launching a public product.
+
+**Other devices.** Resetting, changing, or setting a first password logs the user out on every other device at its next request. The device that set the password stays logged in. `authenticateSessions()` in `bootstrap/app.php` does this for every route in the `web` group, and `MarkSessionWithoutPassword` covers sessions that started before the user had a password.
 
 **Trusted URLs.** Reset and verification links are always built from `APP_URL`, never from the request's `Host` header, and requests for other hosts are rejected outside `local`. Keep `APP_URL` correct in every environment.
 

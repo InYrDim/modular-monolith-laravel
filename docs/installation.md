@@ -119,7 +119,7 @@ docker compose -f compose.yaml -f compose.postgres.yaml up -d --build
 | `docker/healthcheck.php` | Hits `/up` with the `APP_URL` host, because `trustHosts()` rejects any other host outside `local`       |
 | `compose.postgres.yaml`  | Postgres 18 and Redis 8 for the database, cache, session, and queue (local credentials only)            |
 
-`APP_ENV` is `production`, so `APP_URL` must match the host the browser uses. To change the port, `APP_URL`, mail, or anything else locally, add a `compose.override.yaml`. In real deployments, set `APP_KEY` and the other secrets in the platform's environment. Set `TRUSTED_PROXIES` when TLS terminates upstream.
+`APP_ENV` is `production`, so `APP_URL` must match the host the browser uses. The built assets do not contain that host, so changing it needs no new image. To change the port, `APP_URL`, mail, or anything else locally, add a `compose.override.yaml`. In real deployments, set `APP_KEY` and the other secrets in the platform's environment. Set `TRUSTED_PROXIES` when TLS terminates upstream.
 
 The checklist for a real launch is in [getting-started.md](getting-started.md#8-before-production).
 
