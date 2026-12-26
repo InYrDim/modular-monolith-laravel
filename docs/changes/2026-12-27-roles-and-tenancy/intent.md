@@ -1,6 +1,6 @@
 # Intent: Roles and permissions, for a single organization or for provider and tenants
 
-Author: inyrdim. Status: draft. Record: none
+Author: inyrdim. Status: accepted. Record: none
 
 ## Problem
 
