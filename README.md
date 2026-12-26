@@ -141,21 +141,22 @@ CI runs on every push to `example/**`, so a red build means the example no longe
 
 ## Common commands
 
-| Command                | Description                                         |
-| ---------------------- | --------------------------------------------------- |
-| `composer setup`       | Install dependencies, create `.env`, migrate, build |
-| `composer dev`         | Start the development processes                     |
-| `composer lint`        | Fix PHP style with Pint                             |
-| `composer lint:check`  | Check PHP style                                     |
-| `composer types:check` | Run PHPStan                                         |
-| `composer test`        | Pint check, PHPStan, and Pest                       |
-| `composer ci:check`    | Frontend check and types, then `composer test`      |
-| `npm run dev`          | Start Vite                                          |
-| `npm run build`        | Production client build                             |
-| `npm run build:ssr`    | Client and SSR builds                               |
-| `npm run types:check`  | TypeScript type check                               |
-| `npm run check`        | Frontend format/lint check                          |
-| `npm run check:fix`    | Apply frontend fixes                                |
+| Command                 | Description                                         |
+| ----------------------- | --------------------------------------------------- |
+| `composer setup`        | Install dependencies, create `.env`, migrate, build |
+| `composer dev`          | Start the development processes                     |
+| `composer lint`         | Fix PHP style with Pint                             |
+| `composer lint:check`   | Check PHP style                                     |
+| `composer types:check`  | Run PHPStan                                         |
+| `composer test`         | Pint check, PHPStan, and Pest                       |
+| `composer ci:check`     | Frontend check and types, then `composer test`      |
+| `npm run dev`           | Start Vite                                          |
+| `npm run build`         | Production client build                             |
+| `npm run build:ssr`     | Client and SSR builds                               |
+| `npm run types:check`   | TypeScript type check                               |
+| `npm run check`         | Frontend format/lint check                          |
+| `npm run check:fix`     | Apply frontend fixes                                |
+| `npm run hooks:install` | Enable the pre-commit format check in this clone    |
 
 ### Tests
 

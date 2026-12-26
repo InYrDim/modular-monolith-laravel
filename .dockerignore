@@ -14,6 +14,7 @@
 .freebuff
 .pi
 .mcp.json
+.vite-hooks
 AGENTS.md
 CLAUDE.md
 REVIEW.md

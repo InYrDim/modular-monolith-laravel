@@ -30,6 +30,7 @@ Small changes (one obvious edit, no schema, auth, or boundary impact) skip the a
 - `.ai/rules/`: architecture rules scoped by path.
 - `.claude/skills/`: policies that must be applied consistently (security, Fortify, testing, and so on).
 - `.claude/hooks/` + `.claude/settings.json`: policies that must hold without exception (protected paths, no push to `main`, production gate, auto-format).
+- `.vite-hooks/pre-commit` + `staged` in `vite.config.ts`: rejects a commit whose staged files fail the CI format check, whoever wrote them.
 - `.claude/agents/verifier.md`: the subagent that runs the quality gates and checks plan coverage.
 - `REVIEW.md`: what AI review checks, how findings are ranked, and what to ignore.
 - `.claude/agents/`: worker roles. See `docs/agent-orchestration.md`.
