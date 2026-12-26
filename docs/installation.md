@@ -125,18 +125,19 @@ The checklist for a real launch is in [getting-started.md](getting-started.md#8-
 
 ## Troubleshooting
 
-| Symptom                                                | Cause and fix                                                                                                          |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| "Unable to locate file in Vite manifest"               | Assets are not built. Run `npm run dev` or `npm run build`                                                             |
-| TypeScript: `Property 'form' does not exist`           | Wayfinder ran without form variants. Run `php artisan wayfinder:generate --with-form`                                  |
-| Imports from `@/routes` or `@/actions` cannot be found | That output is generated and not in git. Run the same command                                                          |
-| Every request returns HTTP 400                         | The host does not match `APP_URL`, and `APP_ENV` is not `local`. Correct `APP_URL`, then `php artisan config:clear`    |
-| No "Continue with Google" button                       | Its credentials are not set, or the config is cached; see [Set up Google login](authentication.md#set-up-google-login) |
-| Email links point at the wrong host                    | `APP_URL` is wrong; it pins every absolute URL                                                                         |
-| `/dashboard` redirects to `/email/verify`              | The account is not verified. Open the link from the log                                                                |
-| `Class "Modules\…" not found`                          | The autoloader is stale. Run `composer dump-autoload`                                                                  |
-| A change in `.env` has no effect                       | The config is cached. Run `php artisan config:clear`                                                                   |
-| Queued jobs never run                                  | No worker is running. Use `composer dev` or `php artisan queue:listen`                                                 |
-| `/log-viewer` returns 403                              | It only opens when `APP_ENV=local`; see the `viewLogViewer` gate in `AppServiceProvider`                               |
-| `migrate:fresh` refuses to run                         | `APP_ENV=production` blocks destructive database commands                                                              |
-| A commit is rejected by the pre-commit hook            | A staged file is not formatted. Run `npm run check:fix`, then stage it again                                           |
+| Symptom                                                | Cause and fix                                                                                                                         |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| "Unable to locate file in Vite manifest"               | Assets are not built. Run `npm run dev` or `npm run build`                                                                            |
+| TypeScript: `Property 'form' does not exist`           | Wayfinder ran without form variants. Run `php artisan wayfinder:generate --with-form`                                                 |
+| Imports from `@/routes` or `@/actions` cannot be found | That output is generated and not in git. Run the same command                                                                         |
+| Every request returns HTTP 400                         | The host does not match `APP_URL`, and `APP_ENV` is not `local`. Correct `APP_URL`, then `php artisan config:clear`                   |
+| No "Continue with Google" button                       | Its credentials are not set, or the config is cached; see [Set up Google login](authentication.md#set-up-google-login)                |
+| Email links point at the wrong host                    | `APP_URL` is wrong; it pins every absolute URL                                                                                        |
+| `/dashboard` redirects to `/email/verify`              | The account is not verified. Open the link from the log                                                                               |
+| `Class "Modules\…" not found`                          | The autoloader is stale. Run `composer dump-autoload`                                                                                 |
+| `cURL error 60` in the log                             | PHP finds no CA certificates. Set `curl.cainfo` and `openssl.cafile` in the `php.ini` that `php --ini` shows, then restart the server |
+| A change in `.env` has no effect                       | The config is cached. Run `php artisan config:clear`                                                                                  |
+| Queued jobs never run                                  | No worker is running. Use `composer dev` or `php artisan queue:listen`                                                                |
+| `/log-viewer` returns 403                              | It only opens when `APP_ENV=local`; see the `viewLogViewer` gate in `AppServiceProvider`                                              |
+| `migrate:fresh` refuses to run                         | `APP_ENV=production` blocks destructive database commands                                                                             |
+| A commit is rejected by the pre-commit hook            | A staged file is not formatted. Run `npm run check:fix`, then stage it again                                                          |

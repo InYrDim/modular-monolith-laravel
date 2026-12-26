@@ -171,7 +171,7 @@ Google login is on by default, but the button stays hidden and its endpoints ret
 **When it fails.**
 
 - `redirect_uri_mismatch` on Google's page: the registered address differs from `<APP_URL>/auth/google/callback`. The scheme, port, and trailing slash must match exactly.
-- "Could not continue with Google" on every attempt: the session is lost on the way back. Keep `SESSION_SAME_SITE` at `lax`, the default; `strict` drops the session cookie when Google redirects back. Other causes, such as a wrong secret, are in the log.
+- "Could not continue with Google" on every attempt: the session is lost on the way back. Keep `SESSION_SAME_SITE` at `lax`, the default; `strict` drops the session cookie when Google redirects back. Other causes are in `storage/logs/laravel.log`, such as a wrong secret or `cURL error 60` ([installation.md](installation.md#troubleshooting)).
 
 ### Switch Google login off
 
