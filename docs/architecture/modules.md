@@ -26,16 +26,16 @@ Modules expose code to other modules only through their `src/Contracts` namespac
 
 The host keeps framework glue only:
 
-| Path                                           | Role                                            |
-| ---------------------------------------------- | ----------------------------------------------- |
-| `app/Http/Controllers/Controller.php`          | Empty base controller; modules do not extend it |
-| `app/Http/Middleware/`                         | `HandleAppearance`, `HandleInertiaRequests`     |
-| `app/Providers/AppServiceProvider.php`         | Cross-cutting defaults                          |
-| `routes/web.php`, `routes/console.php`         | Host routes and console commands                |
-| `database/migrations/`                         | Infrastructure migrations (cache, jobs)         |
-| `database/seeders/DatabaseSeeder.php`          | Calls module seeders                            |
-| `tests/Feature/`, `tests/Unit/`, `tests/Arch/` | Host tests and boundary tests                   |
-| `resources/`                                   | Shared Inertia/React frontend (not modularized) |
+| Path                                           | Role                                                    |
+| ---------------------------------------------- | ------------------------------------------------------- |
+| `app/Http/Controllers/Controller.php`          | Empty base controller; modules do not extend it         |
+| `app/Http/Middleware/`                         | `HandleAppearance`, `HandleInertiaRequests`             |
+| `app/Providers/AppServiceProvider.php`         | Cross-cutting defaults                                  |
+| `routes/web.php`, `routes/console.php`         | Host routes, console commands, and the cleanup schedule |
+| `database/migrations/`                         | Infrastructure migrations (cache, jobs)                 |
+| `database/seeders/DatabaseSeeder.php`          | Calls module seeders                                    |
+| `tests/Feature/`, `tests/Unit/`, `tests/Arch/` | Host tests and boundary tests                           |
+| `resources/`                                   | Shared Inertia/React frontend (not modularized)         |
 
 ## Request lifecycle
 

@@ -31,15 +31,17 @@ Small changes (one obvious edit, no schema, auth, or boundary impact) skip the a
 - `.claude/skills/`: policies that must be applied consistently (security, Fortify, testing, and so on).
 - `.claude/hooks/` + `.claude/settings.json`: policies that must hold without exception (protected paths, no push to `main`, production gate, auto-format).
 - `.vite-hooks/pre-commit` + `staged` in `vite.config.ts`: rejects a commit whose staged files fail the CI format check, whoever wrote them.
+- `.github/workflows/audit.yml`: fails when a locked Composer or npm package has a known vulnerability. Runs weekly and when a lock file changes; Dependabot proposes the updates.
 - `.claude/agents/verifier.md`: the subagent that runs the quality gates and checks plan coverage.
 - `REVIEW.md`: what AI review checks, how findings are ranked, and what to ignore.
 - `.claude/agents/`: worker roles. See `docs/agent-orchestration.md`.
 
 ## One-time repository setup
 
-1. Add the `ANTHROPIC_API_KEY` repository secret to enable `.github/workflows/claude-review.yml`. The job skips without it.
-2. Protect `main`: require a PR, the `tests` check, and one human approval.
-3. Production releases: the Bash hook blocks production deploy or `--env=production` commands unless a human starts the session with `RELEASE_APPROVAL` set.
+1. Add the `ANTHROPIC_API_KEY` repository secret to enable `.github/workflows/claude-review.yml`. Without it, the `review` check passes without reviewing anything.
+2. Protect `main`: require a PR, the `ci` check (the job in `tests.yml`), and one human approval. Do not require `audit`: it only runs when a lock file changes, so other PRs would wait for it forever. Working alone? Leave the approval out, because GitHub does not let you approve your own PR.
+3. Turn on Dependabot alerts and security updates under **Settings → Advanced Security**. The weekly updates in `.github/dependabot.yml` work without them.
+4. Production releases: the Bash hook blocks production deploy or `--env=production` commands unless a human starts the session with `RELEASE_APPROVAL` set.
 
 ## Not adopted yet
 

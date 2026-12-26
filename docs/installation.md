@@ -103,7 +103,7 @@ APP_KEY=$(php artisan key:generate --show) docker compose up -d --build
 - `migrate` runs once.
 - `app` serves <http://localhost:8080>, with a healthcheck on `/up`.
 - `queue` runs `queue:work`.
-- `scheduler` runs `schedule:work`.
+- `scheduler` runs `schedule:work`, for the cleanup tasks in `routes/console.php`.
 
 By default the stack uses SQLite, stored in the `storage` volume. To switch to Postgres and Redis, add the overlay:
 

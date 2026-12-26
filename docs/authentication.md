@@ -95,17 +95,17 @@ The two-factor management endpoints live under `/user/two-factor-*`. Run `php ar
 
 **Rate limits.**
 
-| Endpoint                                  | Limit                             |
-| ----------------------------------------- | --------------------------------- |
-| Login                                     | 5 per minute per email and IP     |
-| Two-factor challenge                      | 5 per minute per login attempt    |
-| Passkeys                                  | 10 per minute per credential, IP  |
-| Email verification, password confirmation | 6 per minute                      |
-| Social login                              | 10 per minute per endpoint and IP |
-| Set or change password                    | 6 per minute                      |
-| Registration, password reset form         | None at the route level           |
+| Endpoint                                          | Limit                             |
+| ------------------------------------------------- | --------------------------------- |
+| Login                                             | 5 per minute per email and IP     |
+| Two-factor challenge                              | 5 per minute per login attempt    |
+| Passkeys                                          | 10 per minute per credential, IP  |
+| Email verification, password confirmation         | 6 per minute                      |
+| Social login                                      | 10 per minute per endpoint and IP |
+| Set or change password                            | 6 per minute                      |
+| Registration, password reset link, password reset | 10 per minute per form and IP     |
 
-Password reset emails are still limited to one per 60 seconds per account. Add a limiter for registration before launching a public product.
+Password reset emails are also limited to one per 60 seconds per account. The limiters are in `IdentityServiceProvider`; `guest-forms` covers the forms that Fortify has no limiter option for. Limits per IP need a correct `TRUSTED_PROXIES`: behind an unknown proxy, all visitors share one address and lock each other out.
 
 **Other devices.** Resetting, changing, or setting a first password logs the user out on every other device at its next request. The device that set the password stays logged in. `authenticateSessions()` in `bootstrap/app.php` does this for every route in the `web` group, and `MarkSessionWithoutPassword` covers sessions that started before the user had a password.
 

@@ -76,10 +76,10 @@ The first `migrate` creates `database/database.sqlite` if it does not exist.
 - `APP_ENV=production`, `APP_DEBUG=false`, `php artisan optimize` in the deploy step. The environment name is not cosmetic: `production` is what enables the strict password policy (12+ characters, mixed case, symbols, breach check), the destructive-command guard, and `https` on generated URLs
 - `APP_URL` set to the real public origin. It pins the root of every absolute URL (password reset, email verification, redirects) and `trustHosts()` derives its allowlist from its host. The built frontend does not contain this origin, because Wayfinder URLs are relative, so one build works at any address. Only a path in `APP_URL` (`https://host/sub`) is built in and must be set when the assets are built
 - `SESSION_SECURE_COOKIE=true`, plus `SESSION_DOMAIN` and `SESSION_SAME_SITE` if the session has to cross subdomains
-- `TRUSTED_PROXIES` set to the load balancer or proxy ranges when TLS terminates upstream, so the application sees the original scheme. Never set it to `*` on an internet-reachable host
+- `TRUSTED_PROXIES` set to the load balancer or proxy ranges when TLS terminates upstream, so the application sees the original scheme and the visitor's IP address. Without it, everyone shares the rate limits of one address. Never set it to `*` on an internet-reachable host
 - Host trust: `bootstrap/app.php` enables `trustHosts()`, which trusts `APP_URL` and its subdomains. It is inactive while `APP_ENV=local`; in every other environment a wrong `APP_URL` rejects every request with HTTP 400
 - Google login: register the production callback address at Google, set its credentials, and log in once with a real account. The tests use a fake and do not prove the connection. Without credentials the button stays hidden
-- Queue worker and scheduler running (Supervisor or Laravel Cloud)
+- Queue worker and scheduler running (Supervisor or Laravel Cloud). The scheduler removes expired password reset tokens, and failed jobs and job batches older than 30 days; change the period in `routes/console.php`
 - Real mail transport, verified domain, and a test send
 - Backups for the database and `storage/`
 - Error tracking (Sentry, Flare) and log retention
