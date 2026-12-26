@@ -64,6 +64,10 @@
                     {
                         "type": "command",
                         "command": "php \"$CLAUDE_PROJECT_DIR/.claude/hooks/format-php.php\""
+                    },
+                    {
+                        "type": "command",
+                        "command": "php \"$CLAUDE_PROJECT_DIR/.claude/hooks/format-frontend.php\""
                     }
                 ]
             }

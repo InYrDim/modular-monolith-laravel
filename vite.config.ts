@@ -64,6 +64,9 @@ export default defineConfig({
             typeAware: true,
         },
     },
+    staged: {
+        '*': 'vp fmt --check --no-error-on-unmatched-pattern',
+    },
     fmt: {
         printWidth: 80,
         tabWidth: 4,
@@ -85,6 +88,8 @@ export default defineConfig({
             'skills-lock.json',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
+            'resources/views/vendor/**',
+            'public/vendor/**',
         ],
         sortTailwindcss: {
             functions: ['clsx', 'cn', 'cva'],

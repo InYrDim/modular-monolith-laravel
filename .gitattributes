@@ -6,6 +6,8 @@
 *.md diff=markdown
 *.php diff=php
 
+public/vendor/** linguist-generated
+
 CHANGELOG.md export-ignore
 README.md export-ignore
 .github/workflows/browser-tests.yml export-ignore

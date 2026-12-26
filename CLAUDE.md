@@ -17,7 +17,7 @@ Default to one session. Delegate only independent work, and use `docs/agent-orch
 ## Commands
 
 - Dev: `composer dev` (or the Herd site, never `php artisan serve`)
-- Format: `vendor/bin/pint --dirty --format agent` (a hook also formats each edited PHP file)
+- Format: `vendor/bin/pint --dirty --format agent` for PHP, `npm run check:fix` for everything else (hooks also format each edited file)
 - Test: `php artisan test --compact <path|--filter=name>`
 - Full gate: `composer test` (Pint check, PHPStan level 7, Pest), then `npm run check`, `npm run types:check`, `npm run build`
 - New module or contract: `php artisan make:module <Name>`, `php artisan make:contract <Module> <Name>`
