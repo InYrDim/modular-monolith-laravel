@@ -58,6 +58,7 @@ class IdentityServiceProvider extends ServiceProvider
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
             'canResetPassword' => Features::enabled(Features::resetPasswords()),
             'status' => $request->session()->get('status'),
+            'passkeyRoutes' => $this->passkeyRoutes('passkey.login-options', 'passkey.login'),
         ]));
 
         Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/reset-password', [
@@ -80,7 +81,29 @@ class IdentityServiceProvider extends ServiceProvider
 
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));
 
-        Fortify::confirmPasswordView(fn () => Inertia::render('auth/confirm-password'));
+        Fortify::confirmPasswordView(fn () => Inertia::render('auth/confirm-password', [
+            'passkeyRoutes' => $this->passkeyRoutes('passkey.confirm-options', 'passkey.confirm'),
+        ]));
+    }
+
+    /**
+     * Get the passkey verification URLs, or null when passkeys are disabled.
+     *
+     * The URLs are sent as props because Wayfinder does not generate the
+     * passkey routes while the feature is disabled.
+     *
+     * @return array{options: string, submit: string}|null
+     */
+    private function passkeyRoutes(string $optionsRoute, string $submitRoute): ?array
+    {
+        if (! Features::canManagePasskeys()) {
+            return null;
+        }
+
+        return [
+            'options' => route($optionsRoute, absolute: false),
+            'submit' => route($submitRoute, absolute: false),
+        ];
     }
 
     /**

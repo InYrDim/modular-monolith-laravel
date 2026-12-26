@@ -11,18 +11,24 @@ import { register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 import PasskeyVerify from '@/components/passkey-verify';
+import type { PasskeyRoutes } from '@/types/auth';
 
 type Props = {
     status?: string;
     canResetPassword: boolean;
+    passkeyRoutes: PasskeyRoutes | null;
 };
 
-export default function Login({ status, canResetPassword }: Props) {
+export default function Login({
+    status,
+    canResetPassword,
+    passkeyRoutes,
+}: Props) {
     return (
         <>
             <Head title="Log in" />
 
-            <PasskeyVerify />
+            {passkeyRoutes && <PasskeyVerify routes={passkeyRoutes} />}
 
             <Form
                 {...store.form()}
