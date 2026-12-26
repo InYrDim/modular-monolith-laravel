@@ -1,0 +1,123 @@
+<?php
+
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Session;
+use Illuminate\Testing\TestResponse;
+use Laravel\Fortify\Features;
+use Modules\Identity\Models\User;
+use Symfony\Component\HttpFoundation\Response;
+
+use function Pest\Laravel\call;
+
+/**
+ * Send a request from one device, which keeps its own cookies like a browser.
+ *
+ * The application instance is shared by all requests of a test, so the state
+ * that would leak from the previous device is cleared first.
+ *
+ * @param  array<string, string|null>  $cookies
+ * @param  array<string, mixed>  $data
+ * @return TestResponse<Response>
+ */
+function requestFromDevice(array &$cookies, string $method, string $uri, array $data = []): TestResponse
+{
+    Auth::forgetGuards();
+    Session::flush();
+    Cookie::flushQueuedCookies();
+
+    $response = call($method, $uri, $data, $cookies);
+
+    foreach ($response->headers->getCookies() as $cookie) {
+        $cookies[$cookie->getName()] = $cookie->getValue();
+    }
+
+    return $response;
+}
+
+/**
+ * Log in on a new device and return its cookies.
+ *
+ * @return array<string, string|null>
+ */
+function logInOnNewDevice(User $user, bool $remember = false): array
+{
+    $cookies = [];
+
+    requestFromDevice($cookies, 'POST', route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+        'remember' => $remember,
+    ])->assertRedirect(route('dashboard', absolute: false));
+
+    requestFromDevice($cookies, 'GET', route('dashboard'))->assertOk();
+
+    return $cookies;
+}
+
+/**
+ * End the session of a device, which leaves only its "remember me" cookie.
+ *
+ * @param  array<string, string|null>  $cookies
+ * @return array<string, string|null>
+ */
+function withExpiredSession(array $cookies): array
+{
+    unset($cookies[config()->string('session.cookie')]);
+
+    return $cookies;
+}
+
+test('resetting the password logs out a device that is already logged in', function () {
+    $this->skipUnlessFortifyHas(Features::resetPasswords());
+
+    $user = User::factory()->create();
+    $loggedInDevice = logInOnNewDevice($user);
+    $resettingDevice = [];
+
+    requestFromDevice($resettingDevice, 'POST', route('password.update'), [
+        'token' => Password::createToken($user),
+        'email' => $user->email,
+        'password' => 'new-password',
+        'password_confirmation' => 'new-password',
+    ])->assertRedirect(route('login'));
+
+    expect(Hash::check('new-password', $user->refresh()->password))->toBeTrue();
+    requestFromDevice($loggedInDevice, 'GET', route('dashboard'))->assertRedirect(route('login'));
+});
+
+test('changing the password logs out other devices and keeps the current device logged in', function () {
+    $user = User::factory()->create();
+    $currentDevice = logInOnNewDevice($user);
+    $otherDevice = logInOnNewDevice($user);
+
+    requestFromDevice($currentDevice, 'PUT', route('user-password.update'), [
+        'current_password' => 'password',
+        'password' => 'new-password',
+        'password_confirmation' => 'new-password',
+    ])->assertSessionHasNoErrors();
+
+    expect(Hash::check('new-password', $user->refresh()->password))->toBeTrue();
+    requestFromDevice($otherDevice, 'GET', route('dashboard'))->assertRedirect(route('login'));
+    requestFromDevice($currentDevice, 'GET', route('dashboard'))->assertOk();
+});
+
+test('changing the password keeps only the current device remembered', function () {
+    $user = User::factory()->create();
+    $currentDevice = logInOnNewDevice($user, remember: true);
+    $otherDevice = logInOnNewDevice($user, remember: true);
+
+    requestFromDevice($currentDevice, 'PUT', route('user-password.update'), [
+        'current_password' => 'password',
+        'password' => 'new-password',
+        'password_confirmation' => 'new-password',
+    ])->assertSessionHasNoErrors();
+
+    $otherDevice = withExpiredSession($otherDevice);
+    $currentDevice = withExpiredSession($currentDevice);
+
+    requestFromDevice($otherDevice, 'GET', route('dashboard'))->assertRedirect(route('login'));
+    requestFromDevice($currentDevice, 'GET', route('dashboard'))->assertOk();
+});

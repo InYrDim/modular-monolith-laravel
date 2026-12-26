@@ -22,6 +22,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // environment is "local" and during tests.
         $middleware->trustHosts();
 
+        // Log a session out once the user's password no longer matches the one it was
+        // started with, so a password reset or change ends the sessions on other devices.
+        $middleware->authenticateSessions();
+
         $middleware->web(append: [
             HandleAppearance::class,
             HandleInertiaRequests::class,

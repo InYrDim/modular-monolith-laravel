@@ -78,9 +78,17 @@ class AppServiceProvider extends ServiceProvider
      * Without a forced root, Laravel builds absolute URLs — including password
      * reset and email verification links — from the request's Host header, so a
      * caller-supplied Host could place a valid token on a foreign origin.
+     *
+     * Wayfinder writes the forced root into the frontend routes, which would tie
+     * a build to the APP_URL of the machine that made it. That command runs
+     * without the pin, so the browser resolves its URLs against the page origin.
      */
     protected function configureUrlGeneration(): void
     {
+        if ($this->app->runningConsoleCommand('wayfinder:generate')) {
+            return;
+        }
+
         URL::forceRootUrl((string) config('app.url'));
 
         if ($this->app->isProduction()) {

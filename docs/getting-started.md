@@ -74,7 +74,7 @@ The first `migrate` creates `database/database.sqlite` if it does not exist.
 ## 8. Before production
 
 - `APP_ENV=production`, `APP_DEBUG=false`, `php artisan optimize` in the deploy step. The environment name is not cosmetic: `production` is what enables the strict password policy (12+ characters, mixed case, symbols, breach check), the destructive-command guard, and `https` on generated URLs
-- `APP_URL` set to the real public origin. It pins the root of every absolute URL (password reset, email verification, redirects) and `trustHosts()` derives its allowlist from its host
+- `APP_URL` set to the real public origin. It pins the root of every absolute URL (password reset, email verification, redirects) and `trustHosts()` derives its allowlist from its host. The built frontend does not contain this origin, because Wayfinder URLs are relative, so one build works at any address. Only a path in `APP_URL` (`https://host/sub`) is built in and must be set when the assets are built
 - `SESSION_SECURE_COOKIE=true`, plus `SESSION_DOMAIN` and `SESSION_SAME_SITE` if the session has to cross subdomains
 - `TRUSTED_PROXIES` set to the load balancer or proxy ranges when TLS terminates upstream, so the application sees the original scheme. Never set it to `*` on an internet-reachable host
 - Host trust: `bootstrap/app.php` enables `trustHosts()`, which trusts `APP_URL` and its subdomains. It is inactive while `APP_ENV=local`; in every other environment a wrong `APP_URL` rejects every request with HTTP 400
