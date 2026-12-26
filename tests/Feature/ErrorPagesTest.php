@@ -43,6 +43,8 @@ it('answers an Inertia visit with the error page', function () {
 });
 
 it('tells a rate limited visitor when to try again', function () {
+    $this->freezeTime();
+
     $this->get('/_test/limited')->assertOk();
 
     $this->get('/_test/limited')
