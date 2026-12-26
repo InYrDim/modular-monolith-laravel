@@ -133,6 +133,15 @@ class IdentityServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($throttleKey);
         });
 
+        // Runs on every Fortify route, and limits the forms that Fortify leaves open.
+        RateLimiter::for('guest-forms', function (Request $request) {
+            $route = $request->route()?->getName();
+
+            return in_array($route, ['register.store', 'password.email', 'password.update'], true)
+                ? Limit::perMinute(10)->by($route.'|'.$request->ip())
+                : Limit::none();
+        });
+
         RateLimiter::for('social', function (Request $request) {
             return Limit::perMinute(10)->by($request->route()?->getName().'|'.$request->ip());
         });

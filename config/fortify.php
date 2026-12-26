@@ -99,9 +99,12 @@ return [
     | that it registers with the application. If necessary, you may change
     | these middleware but typically this provided default is preferred.
     |
+    | "guest-forms" limits registration and password resets, which have no
+    | limiter option below. It is defined in IdentityServiceProvider.
+    |
     */
 
-    'middleware' => ['web'],
+    'middleware' => ['web', 'throttle:guest-forms'],
 
     /*
     |--------------------------------------------------------------------------

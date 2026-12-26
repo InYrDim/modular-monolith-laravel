@@ -78,7 +78,7 @@ The first `migrate` creates `database/database.sqlite` if it does not exist.
 - `APP_ENV=production`, `APP_DEBUG=false`, `php artisan optimize` in the deploy step
 - `APP_URL` set to the real public origin
 - `SESSION_SECURE_COOKIE=true`, plus `SESSION_DOMAIN` and `SESSION_SAME_SITE` if crossing subdomains
-- `TRUSTED_PROXIES` for upstream TLS termination; never `*` on an internet-reachable host
+- `TRUSTED_PROXIES` for upstream TLS termination and per-visitor rate limits; never `*` on an internet-reachable host
 - Google login: production callback address registered, credentials set, one real login tried
 - Queue worker and scheduler running
 - Real mail transport, verified domain, test send
