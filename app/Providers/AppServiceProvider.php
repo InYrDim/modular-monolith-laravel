@@ -7,6 +7,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Console\ServeCommand;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -34,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureLogViewerAccess();
+        $this->configureLocalServer();
     }
 
     /**
@@ -70,6 +72,19 @@ class AppServiceProvider extends ServiceProvider
     protected function configureLogViewerAccess(): void
     {
         Gate::define('viewLogViewer', fn (?Authenticatable $user = null): bool => app()->isLocal());
+    }
+
+    /**
+     * Let `php artisan serve` pass the location of php.ini on to its server process.
+     *
+     * Flock sets that location in PHPRC. Without it the server knows no CA
+     * certificates, so every outgoing HTTPS request fails with cURL error 60.
+     */
+    protected function configureLocalServer(): void
+    {
+        if ($this->app->runningConsoleCommand('serve')) {
+            ServeCommand::$passthroughVariables[] = 'PHPRC';
+        }
     }
 
     /**
