@@ -24,13 +24,15 @@ Keep the original history only if you want the template's commits; a fresh histo
 - `README.md` → describe your product, not the starter kit
 - Herd creates the site from the directory name; rename the directory before adding the site
 
-## 3. Review auth defaults
+## 3. Review auth defaults and roles
 
 `config/fortify.php` enables registration, password reset, email verification, and two-factor authentication. Disable what the product does not allow — `Features::registration()` for invite-only products. The pages that import a disabled route must change too; [authentication.md](authentication.md#close-registration) lists the steps. Keep `emailVerification` and `twoFactorAuthentication` unless you have a reason not to.
 
 Login with Google is on by default, but stays hidden until you set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. [authentication.md](authentication.md#set-up-google-login) explains how to get them, and how to [switch it off](authentication.md#switch-google-login-off) if the product does not want it. Decide before launch: users who sign up through Google have no password to fall back on.
 
 Passkeys are implemented but off by default. To enable them, uncomment `Features::passkeys()` in `config/fortify.php`, run `php artisan wayfinder:generate --with-form`, and update the "by default" tests in `modules/Identity/tests/Feature/Auth/PasskeyTest.php`.
+
+Roles are in `config/access.php`. Every new user becomes `member`, which has no permissions, and only a superadmin can manage users. If others should do that too, uncomment `admin`. Leave `tenants` on `false`: products for several organizations are not supported yet. [roles-and-tenants.md](roles-and-tenants.md) explains how to add a role or permission.
 
 ## 4. Remove remaining placeholders
 
@@ -71,6 +73,12 @@ composer dev     # server, queue, logs, Vite
 
 The first `migrate` creates `database/database.sqlite` if it does not exist.
 
+Make yourself the first superadmin. For an address without an account the command prints a link; open it to choose a password:
+
+```bash
+php artisan identity:superadmin you@example.com
+```
+
 ## 8. Before production
 
 - `APP_ENV=production`, `APP_DEBUG=false`, `php artisan optimize` in the deploy step. The environment name is not cosmetic: `production` is what enables the strict password policy (12+ characters, mixed case, symbols, breach check), the destructive-command guard, and `https` on generated URLs. It also turns strict models off, so a lazy-loaded relationship slows a page down instead of breaking it
@@ -84,7 +92,7 @@ The first `migrate` creates `database/database.sqlite` if it does not exist.
 - Backups for the database and `storage/`
 - Error tracking (Sentry, Flare) and log retention
 - Log Viewer (`config/log-viewer.php`): `/log-viewer` returns `403` outside `local`. To use it on a server, extend the `viewLogViewer` gate in `AppServiceProvider` to allow specific users, or set `LOG_VIEWER_ENABLED=false`
-- Authorization: policies are discovered per module by convention (`Modules\<Name>\Policies\<Model>Policy`), but there is **no roles/permissions model** yet — design it early if the product needs it
+- First superadmin: run `php artisan identity:superadmin` on the server for a mailbox you control, invite a second one from `/users`, and turn on two-factor authentication for both. The first deployment that adds roles to a product with users makes all of them `member`
 
 Smoke-check the host and URL configuration after the first deploy; neither request needs an account:
 

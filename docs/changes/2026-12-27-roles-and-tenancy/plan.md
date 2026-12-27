@@ -1,6 +1,6 @@
 # Plan: Roles and permissions, for a single organization or for provider and tenants (from spec.md 2026-12-27)
 
-Status: draft. Approved by: nobody yet
+Status: accepted. Approved by: inyrdim
 
 The work is two pull requests. Numbers in brackets are the requirements in `spec.md`. `Identity` means `modules/Identity`.
 
@@ -158,3 +158,49 @@ Both shapes run in one suite, through the helper in `tests/TestCase.php` (6).
 - **By the owner:** accepting an invitation with a real Google account.
 
 ## Changes during the build
+
+### Pull request 1
+
+- **`Support/Access.php` is separate from `AccessRules`.** `AccessRules` reads the file, `Access` answers what a user may do.
+- **`ResolveTenant` moves to pull request 2.** With one tenant there is nothing to resolve. `TenantContext` looks it up when it is first needed, and forgets it when a tenant or a membership changes, so several requests in one test see the new situation.
+- **The page for users without a role** is `pages/auth/no-access.tsx`, because it uses the login layout. It has its own route, `access.none`, so the address does not show a page that the user cannot open.
+- **Extra actions:** `CreateInvitation`, shared by the mail and the command, and `MakeSuperadmin`. `Support/OpenedInvitation.php` remembers the invitation for Google login while registration is off.
+- **An account that Google creates for an invited person while registration is off has no role** until they press accept, so opening the link still gives nothing.
+- **`Markdown::withSecuredEncoding()` applies to every mail**, not only to invitations. The test with a name that contains a link failed without it.
+- **`User::findByEmail()`** is shared by Google login and the command, because MySQL also matches lookalikes of an address.
+- **`DeleteUser` is followed by `Auth::logoutCurrentDevice()`**, because `logout()` saves the deleted user again to renew the remember token.
+- **`UserFactory`** has `withRole()`, `withoutRole()`, and `superadmin()`. `memberOf()` comes with the tenants. `tests/TestCase.php` got `defineRoles()`, so tests do not depend on the roles of a product.
+- **Extra components:** `confirm-button.tsx` and `invitation-list.tsx`, both used more than once on the users page.
+
+- **`two-factor-challenge.tsx` clears its title when it is left.** Before, someone with two-factor authentication came back from the login to an invitation page titled "Recovery code".
+- **A refused role change or removal is shown next to the member**, not above the list, where it could be off the screen.
+
+### Found by the reviewers
+
+- **Fixed:** a role with more permissions needs a verified email, and the owner of an unverified address can be invited. The list shows which emails are not verified.
+- **Fixed:** accepting an invitation with an unverified account removes its passkeys. The proposal to remove two-factor authentication and passkeys at every password reset of an unverified account was not followed: after stealing a session, someone could change the email, reset the password, and so get past two-factor authentication.
+- **Fixed:** an open invitation cannot be replaced by someone who may not change it.
+- **Fixed:** sessions are always encrypted, because the link of an invitation was readable in the `sessions` table (22). Everyone is logged out once when a product takes over this change.
+- **Fixed:** sending a superadmin invitation again asks for the password (15).
+- **Fixed:** three relations that nothing used are gone, and four sentences in the docs and rules were corrected.
+- **Left open, with two rows in the concerns of the spec:** changing your own email without a password, and locking an owner out with two-factor authentication. Both are older than this change.
+
+### Checked in the browser
+
+With a throwaway SQLite database, in light, dark, and mobile: the link from `identity:superadmin`, creating the account, the users page as a superadmin and as an admin, changing a role, sending an invitation and its mail, accepting it as a new and as an existing user, with and without two-factor authentication, a link for another address, a used link, the password confirmation before removing a superadmin, and the refusals for the last superadmin, the last admin, and account deletion. A member sees no "Users" in the menu and gets a 403 at `/users`, and someone without a role gets the "no access" page. Still open for the owner: accepting an invitation with a real Google account.
+
+### Two removals at the same moment (16, 21)
+
+Checked on 2026-12-28 on throwaway MySQL 8.4.4 and PostgreSQL 18.4 databases. Two PHP processes started their action at the same instant, 40 times per case. In half of the rounds the first process also waited while it held the locks.
+
+| Case                                                            | With the locks, both databases         | Without the locks, as a control |
+| --------------------------------------------------------------- | -------------------------------------- | ------------------------------- |
+| Two superadmins remove each other                               | One succeeds, one is refused, 40 of 40 | Both succeed, nobody left       |
+| Two superadmins delete their accounts                           | The same                               | The same                        |
+| One removes the other, and deletes their own account            | The same                               | The same                        |
+| Two admins remove each other                                    | The same                               | The same                        |
+| Two admins give each other another role                         | The same                               | The same                        |
+| Two admins delete their accounts                                | The same                               | The same                        |
+| One gives the other another role, and deletes their own account | The same                               | The same                        |
+
+There were no deadlocks. Using one invitation link twice at the same moment gave one account with one role in 30 of 30 rounds. The tests in `modules/Identity/tests/Feature/Access` also pass on both databases.

@@ -45,9 +45,12 @@ return [
     | should be encrypted before it's stored. All encryption is performed
     | automatically by Laravel and you may use the session like normal.
     |
+    | Always on here, whatever SESSION_ENCRYPT says: a session remembers the
+    | addresses it visited, and the address of an invitation gives access.
+    |
     */
 
-    'encrypt' => env('SESSION_ENCRYPT', false),
+    'encrypt' => true,
 
     /*
     |--------------------------------------------------------------------------

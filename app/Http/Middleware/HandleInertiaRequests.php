@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -40,8 +41,24 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),
+                'can' => fn (): array => $this->permissions($request),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
+    }
+
+    /**
+     * Get what the user may do, so pages can hide what the server would refuse.
+     *
+     * @return list<string>
+     */
+    private function permissions(Request $request): array
+    {
+        $gate = Gate::forUser($request->user());
+
+        return array_values(array_filter(
+            [...config()->array('access.permissions'), 'superadmin'],
+            fn (string $permission): bool => $gate->allows($permission),
+        ));
     }
 }

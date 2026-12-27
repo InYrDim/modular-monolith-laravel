@@ -1,6 +1,6 @@
 ---
 name: modular-monolith-guide
-description: "Guide to this Laravel modular-monolith template: installation, authentication, architecture, and conventions. Use when installing, running, or repairing the project; when changing login, registration, Google or other social login, 2FA, passkeys, the User model, or route protection; when deciding where code belongs, adding a module, or letting one module use another; when adding a page, controller, migration, or test; or when the user asks how this template works. For the one-time reset and rename of a new product, use project-bootstrap."
+description: "Guide to this Laravel modular-monolith template: installation, authentication, architecture, and conventions. Use when installing, running, or repairing the project; when changing login, registration, Google or other social login, 2FA, passkeys, the User model, or route protection; when working with roles, permissions, superadmins, or invitations; when deciding where code belongs, adding a module, or letting one module use another; when adding a page, controller, migration, or test; or when the user asks how this template works. For the one-time reset and rename of a new product, use project-bootstrap."
 license: MIT
 ---
 
@@ -12,6 +12,7 @@ The docs are the source of truth; this skill routes to them and lists what the c
 | ---------------------------------------------------- | ------------------------------ |
 | Install, run, Docker, setup errors                   | `docs/installation.md`         |
 | Login, registration, social login, 2FA, passkeys, user fields | `docs/authentication.md`       |
+| Roles, permissions, superadmins, invitations, protecting a page | `docs/roles-and-tenants.md` |
 | Module layout, boundaries, contracts, events         | `docs/architecture/modules.md` |
 | Controllers, models, pages, tests                    | `docs/best-practices.md`       |
 | New product from the template                        | `project-bootstrap` skill      |
@@ -31,7 +32,10 @@ For framework detail, add the domain skill: `fortify-development`, `inertia-reac
 - **`users.password` can be null.** Accounts created through Google have no password. Check `$user->hasPassword()` before asking for one, and protect sensitive actions with `RequirePassword`, which those users can pass with Google.
 - **Google login is on but hidden without credentials.** An absent button is not a bug. `modules/Identity/config/identity.php` lists the enabled providers.
 - **Module listeners and commands are not discovered.** Register them in the module provider; a forgotten listener fails silently.
-- **No roles, API, or seeded user exist.** Each is a design decision to raise with the user first.
+- **A superadmin still goes through policies.** They have every permission in `config/access.php`, and nothing else: there is no `Gate::before`. A permission missing from that file is refused for them too.
+- **A user can exist without a role.** They reach their own settings only. Every other private route needs the `tenant` middleware.
+- **`tenants` in `config/access.php` must stay `false`.** Several organizations in one product are prepared, but not supported yet.
+- **No API or seeded user exists.** Each is a design decision to raise with the user first. `php artisan identity:superadmin <email>` gives the first way in.
 
 ## Recipes
 
@@ -39,7 +43,7 @@ For framework detail, add the domain skill: `fortify-development`, `inertia-reac
 
 1. Choose the home with "Before writing code" in `docs/best-practices.md`. Done when you can name the module, or the reason it belongs in the host.
 2. For a new module run `php artisan make:module <Name>`. Done when the provider is listed in `bootstrap/providers.php`.
-3. Build in this order: migration, model and factory, Form Request, controller, route, `php artisan wayfinder:generate --with-form`, page in `resources/js/pages/<area>/`.
+3. Build in this order: migration, model and factory, Form Request, controller, permission in `config/access.php` if not every role may do it, route, `php artisan wayfinder:generate --with-form`, page in `resources/js/pages/<area>/`.
 4. Write feature tests for success, guest access, forbidden access, and invalid input. Done when each one that applies has a test.
 5. Run the checks below.
 

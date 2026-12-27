@@ -8,6 +8,7 @@ paths:
     - 'resources/js/**'
     - 'tests/**'
     - 'config/auth.php'
+    - 'config/access.php'
     - 'composer.json'
     - 'phpunit.xml'
 ---
@@ -32,6 +33,7 @@ The host is a composition root; domain code lives in `modules/<Name>`. See `docs
 - Never rename or edit an existing migration file; new migrations go in the owning module.
 - Module routes load inside the `web` group from the module's service provider.
 - Cross-module reactions use events published under `Contracts\Events`, and the consumer registers its listener explicitly in its provider. Module listeners are not auto-discovered, so an unregistered listener fails silently.
+- Private routes use `['auth', 'verified', 'tenant']`. Leave `tenant` off only for pages about the user's own account and for `can:superadmin` routes. Add `can:<permission>` where not every role may enter, and list a new permission in `config/access.php`. Check permissions, never role names or `is_superadmin`, and never add a `Gate::before`. See `docs/roles-and-tenants.md`.
 - Module pages in `resources/js/pages/<module>/` never import another module's `@/actions/Modules/<Other>/*`; use that module's routes or a PHP contract. `tests/Arch/FrontendBoundaryTest.php` enforces it.
 - Host migrations create infrastructure tables only; domain tables belong in the owning module's migrations. `tests/Arch/MigrationOwnershipTest.php` enforces it.
 

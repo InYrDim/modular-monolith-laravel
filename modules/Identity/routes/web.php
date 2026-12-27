@@ -3,9 +3,14 @@
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
+use Modules\Identity\Http\Controllers\AcceptInvitationController;
+use Modules\Identity\Http\Controllers\InvitationController;
+use Modules\Identity\Http\Controllers\MemberController;
+use Modules\Identity\Http\Controllers\NoAccessController;
 use Modules\Identity\Http\Controllers\Settings\ProfileController;
 use Modules\Identity\Http\Controllers\Settings\SecurityController;
 use Modules\Identity\Http\Controllers\SocialLoginController;
+use Modules\Identity\Http\Controllers\SuperadminController;
 use Modules\Identity\Http\Middleware\ConfirmUserWithoutPassword;
 
 Route::middleware(['auth'])->group(function () {
@@ -13,6 +18,8 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
+
+    Route::get('no-access', NoAccessController::class)->name('access.none');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -33,6 +40,33 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('user-password.update');
 
     Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
+});
+
+// Changing or removing a record is decided by its policy, which also hides other tenants.
+Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
+    Route::get('users', [MemberController::class, 'index'])->middleware('can:users.view')->name('users.index');
+    Route::patch('users/{membership}', [MemberController::class, 'update'])->name('users.update');
+    Route::delete('users/{membership}', [MemberController::class, 'destroy'])->name('users.destroy');
+
+    Route::post('invitations', [InvitationController::class, 'store'])
+        ->middleware(['can:users.manage', 'throttle:invitations'])
+        ->name('invitations.store');
+    Route::post('invitations/{invitation}/resend', [InvitationController::class, 'resend'])
+        ->middleware('throttle:invitations')
+        ->name('invitations.resend');
+    Route::delete('invitations/{invitation}', [InvitationController::class, 'destroy'])->name('invitations.destroy');
+});
+
+Route::middleware(['auth', 'verified', 'can:superadmin', RequirePassword::class])->group(function () {
+    Route::post('superadmins', [SuperadminController::class, 'store'])
+        ->middleware('throttle:invitations')
+        ->name('superadmins.store');
+    Route::delete('superadmins/{user}', [SuperadminController::class, 'destroy'])->name('superadmins.destroy');
+});
+
+Route::prefix('invitations/{token}')->middleware('throttle:invitation-links')->group(function () {
+    Route::get('/', [AcceptInvitationController::class, 'show'])->name('invitations.show');
+    Route::post('accept', [AcceptInvitationController::class, 'store'])->name('invitations.accept');
 });
 
 Route::prefix('auth/{provider}')->middleware('throttle:social')->group(function () {

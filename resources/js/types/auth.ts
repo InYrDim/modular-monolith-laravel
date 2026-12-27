@@ -12,6 +12,32 @@ export type User = {
 
 export type Auth = {
     user: User;
+    /** What the user may do, from config/access.php. Superadmins also have "superadmin". */
+    can: string[];
+};
+
+export type Member = {
+    id: number;
+    name: string;
+    email: string;
+    isVerified: boolean;
+    role: string;
+    isYou: boolean;
+    canManage: boolean;
+};
+
+export type Invitation = {
+    id: number;
+    email: string;
+    role: string;
+    invitedBy: string | null;
+    hasExpired: boolean;
+    canManage: boolean;
+};
+
+export type Superadmins = {
+    users: Pick<Member, 'id' | 'name' | 'email' | 'isYou'>[];
+    invitations: Invitation[];
 };
 
 export type Passkey = {

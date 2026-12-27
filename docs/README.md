@@ -7,6 +7,7 @@ Laravel 13 + Inertia v3 + React 19, organized as a modular monolith. Start with 
 | Install and run the project, or fix a broken setup                    | [installation.md](installation.md)                  |
 | Turn this template into a new product (once, before any code)         | [getting-started.md](getting-started.md)            |
 | Understand or change login, registration, Google login, 2FA, passkeys | [authentication.md](authentication.md)              |
+| Add a role or permission, protect a page, invite users                | [roles-and-tenants.md](roles-and-tenants.md)        |
 | Decide where code belongs, add a module, connect two modules          | [architecture/modules.md](architecture/modules.md)  |
 | Follow the conventions for controllers, queries, pages, tests         | [best-practices.md](best-practices.md)              |
 | Take a feature from idea to merged PR                                 | [sdlc.md](sdlc.md)                                  |
@@ -18,7 +19,8 @@ Laravel 13 + Inertia v3 + React 19, organized as a modular monolith. Start with 
 1. [installation.md](installation.md): get the app running and log in.
 2. [architecture/modules.md](architecture/modules.md): learn the boundaries the tests enforce.
 3. [authentication.md](authentication.md): the one module that ships with the template, and a model for the next one.
-4. [best-practices.md](best-practices.md): before opening the first PR.
+4. [roles-and-tenants.md](roles-and-tenants.md): who may do what, and how to check it.
+5. [best-practices.md](best-practices.md): before opening the first PR.
 
 ## For AI agents
 

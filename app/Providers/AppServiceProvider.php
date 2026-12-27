@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Console\ServeCommand;
+use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -57,6 +58,9 @@ class AppServiceProvider extends ServiceProvider
         // Lazy loading, unknown columns, and discarded attributes throw while
         // developing and testing, but never break a page in production.
         Model::shouldBeStrict(! app()->isProduction());
+
+        // Text that users typed, such as a name, never becomes a link in a mail.
+        Markdown::withSecuredEncoding();
 
         $this->configureUrlGeneration();
 

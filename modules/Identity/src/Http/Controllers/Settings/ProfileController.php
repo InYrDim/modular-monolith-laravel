@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Identity\Actions\DeleteUser;
 use Modules\Identity\Http\Requests\Settings\ProfileDeleteRequest;
 use Modules\Identity\Http\Requests\Settings\ProfileUpdateRequest;
 
@@ -46,13 +47,12 @@ class ProfileController
     /**
      * Delete the user's profile.
      */
-    public function destroy(ProfileDeleteRequest $request): RedirectResponse
+    public function destroy(ProfileDeleteRequest $request, DeleteUser $deleteUser): RedirectResponse
     {
-        $user = $request->user();
+        $deleteUser->handle($request->user());
 
-        Auth::logout();
-
-        $user->delete();
+        // Not logout(), because that saves a new remember token and would restore the user.
+        Auth::logoutCurrentDevice();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
