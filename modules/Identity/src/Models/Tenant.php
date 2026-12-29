@@ -2,11 +2,12 @@
 
 namespace Modules\Identity\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Carbon;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\Identity\Database\Factories\TenantFactory;
 use Modules\Identity\Support\TenantContext;
 
@@ -17,9 +18,9 @@ use Modules\Identity\Support\TenantContext;
  *
  * @property int $id
  * @property string $name
- * @property Carbon|null $suspended_at
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property CarbonImmutable|null $suspended_at Never fillable: its members lose their access.
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
  */
 #[Fillable(['name'])]
 #[UseFactory(TenantFactory::class)]
@@ -32,6 +33,35 @@ class Tenant extends Model
     {
         static::saved(fn () => app(TenantContext::class)->forget());
         static::deleted(fn () => app(TenantContext::class)->forget());
+    }
+
+    /**
+     * @return HasMany<Membership, $this>
+     */
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(Membership::class);
+    }
+
+    /**
+     * @return HasMany<Invitation, $this>
+     */
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(Invitation::class);
+    }
+
+    /**
+     * @return HasMany<TenantEntry, $this>
+     */
+    public function entries(): HasMany
+    {
+        return $this->hasMany(TenantEntry::class);
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
     }
 
     /**

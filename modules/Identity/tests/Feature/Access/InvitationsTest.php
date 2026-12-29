@@ -7,6 +7,7 @@ use Modules\Identity\Models\User;
 use Modules\Identity\Notifications\InvitationNotification;
 
 beforeEach(function () {
+    $this->useSingleShape();
     $this->defineRoles();
     Notification::fake();
 });

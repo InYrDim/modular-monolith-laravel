@@ -24,7 +24,7 @@ class InvitationPolicy
             return $user->isSuperadmin() ? Response::allow() : Response::denyAsNotFound();
         }
 
-        if ($invitation->tenant_id !== $this->tenants->id()) {
+        if ($invitation->tenant_id !== $this->tenants->current()) {
             return Response::denyAsNotFound();
         }
 

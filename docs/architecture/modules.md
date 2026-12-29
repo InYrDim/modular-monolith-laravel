@@ -4,11 +4,11 @@ This application is a modular monolith: a single Laravel codebase, one deploymen
 
 ## Modules
 
-| Module     | Responsibility                                                                                                                                                          | Public contracts |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| `Identity` | Authentication (Fortify), users, Google login, two-factor authentication, passkeys (off by default), profile and security settings, roles, permissions, and invitations | None yet         |
+| Module     | Responsibility                                                                                                                                                                   | Public contracts                   |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `Identity` | Authentication (Fortify), users, Google login, two-factor authentication, passkeys (off by default), profile and security settings, roles, permissions, invitations, and tenants | `CurrentTenant`, `BelongsToTenant` |
 
-Modules expose code to other modules only through their `src/Contracts` namespace. `Identity` has no consumers outside the host composition root, so it has no contracts yet. A worked cross-module example, a `Billing` module consuming an Identity contract, lives on the `example/billing` branch, never on `main`.
+Modules expose code to other modules only through their `src/Contracts` namespace. The two of `Identity` keep the data of tenants apart, see [roles-and-tenants.md](../roles-and-tenants.md#separate-the-data-of-a-module). A worked cross-module example, a `Billing` module consuming an Identity contract, lives on the `example/billing` branch, never on `main`.
 
 ## Layout
 
@@ -50,22 +50,23 @@ The host keeps framework glue only:
 
 These apply to every module. They are set in `AppServiceProvider` unless noted.
 
-| Default                                           | Effect                                                                                                                                                                       |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Date::use(CarbonImmutable::class)`               | Date methods return a new object instead of changing the original                                                                                                            |
-| `DB::prohibitDestructiveCommands()` in production | `migrate:fresh`, `refresh`, `reset`, `rollback`, and `db:wipe` refuse to run                                                                                                 |
-| `Model::shouldBeStrict()` outside production      | Lazy loading, reading a column that was not selected, and filling an attribute that is not fillable throw an exception                                                       |
-| `ErrorPage` in `app/Support`                      | 403, 404, 419, 429, 500, and 503 show `resources/js/pages/error.tsx`. JSON answers and custom responses stay as they are, and so does the debug page while `APP_DEBUG` is on |
-| `Password::defaults()`                            | One password policy for every form, strict in production                                                                                                                     |
-| `URL::forceRootUrl()`, and `https` in production  | Absolute URLs always use `APP_URL`. `wayfinder:generate` runs without it, so frontend URLs are relative                                                                      |
-| `authenticateSessions()` in `bootstrap/app.php`   | A new password logs the user out on every other device                                                                                                                       |
-| `encrypt` in `config/session.php`                 | Sessions are always encrypted, because they contain addresses that the user visited, such as the link of an invitation                                                       |
-| `trustHosts()` in `bootstrap/app.php`             | Requests for other hosts are rejected outside `local`                                                                                                                        |
-| `viewLogViewer` gate                              | `/log-viewer` opens only in `local`                                                                                                                                          |
-| `Markdown::withSecuredEncoding()`                 | Text in a mail that a user typed, such as a name, never becomes a link or other markup                                                                                       |
-| `config/access.php`                               | The roles and permissions of every module. `Identity` turns each permission into a gate, see [roles-and-tenants.md](../roles-and-tenants.md)                                 |
-| `tenant` middleware, from `Identity`              | Users without a role see a page that says so. Use it next to `auth` and `verified`                                                                                           |
-| Shared props in `HandleInertiaRequests`           | Every page receives `name`, `auth.user`, `auth.can` (the permissions of the user), and `sidebarOpen`                                                                         |
+| Default                                               | Effect                                                                                                                                                                        |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Date::use(CarbonImmutable::class)`                   | Date methods return a new object instead of changing the original                                                                                                             |
+| `DB::prohibitDestructiveCommands()` in production     | `migrate:fresh`, `refresh`, `reset`, `rollback`, and `db:wipe` refuse to run                                                                                                  |
+| `Model::shouldBeStrict()` outside production          | Lazy loading, reading a column that was not selected, and filling an attribute that is not fillable throw an exception                                                        |
+| `ErrorPage` in `app/Support`                          | 403, 404, 419, 429, 500, and 503 show `resources/js/pages/error.tsx`. JSON answers and custom responses stay as they are, and so does the debug page while `APP_DEBUG` is on  |
+| `Password::defaults()`                                | One password policy for every form, strict in production                                                                                                                      |
+| `URL::forceRootUrl()`, and `https` in production      | Absolute URLs always use `APP_URL`. `wayfinder:generate` runs without it, so frontend URLs are relative                                                                       |
+| `authenticateSessions()` in `bootstrap/app.php`       | A new password logs the user out on every other device                                                                                                                        |
+| `encrypt` in `config/session.php`                     | Sessions are always encrypted, because they contain addresses that the user visited, such as the link of an invitation                                                        |
+| `trustHosts()` in `bootstrap/app.php`                 | Requests for other hosts are rejected outside `local`                                                                                                                         |
+| `viewLogViewer` gate                                  | `/log-viewer` opens only in `local`                                                                                                                                           |
+| `Markdown::withSecuredEncoding()`                     | Text in a mail that a user typed, such as a name, never becomes a link or other markup                                                                                        |
+| `config/access.php`                                   | One organization or tenants, and the roles and permissions of every module. `Identity` turns each permission into a gate, see [roles-and-tenants.md](../roles-and-tenants.md) |
+| `tenant` middleware, from `Identity`                  | Users without a role, or outside every tenant, are sent to a page that says what to do. Use it next to `auth` and `verified`                                                  |
+| Shared props in `HandleInertiaRequests`               | Every page receives `name`, `auth.user`, `auth.can` (the permissions of the user), and `sidebarOpen`                                                                          |
+| Shared props in `ShareIdentityProps`, from `Identity` | Every page receives `canRegister` and `tenancy`: the current tenant and the others to switch to, or `null` without tenants                                                    |
 
 ## Dependency rules
 
@@ -74,7 +75,7 @@ These apply to every module. They are set in `AppServiceProvider` unless noted.
 3. The host `App\` namespace uses modules only through `Contracts`. Composition-root code outside `App\` (`bootstrap/`, `config/`, `routes/`, `database/seeders/DatabaseSeeder.php`, `tests/`) may reference module classes.
 4. No Eloquent relationships across modules: store the foreign ID and fetch through a contract.
 5. `Identity` never depends on business modules.
-6. Create a contract only when a real consumer exists, in the same change as that consumer (see [Contracts](#contracts)).
+6. Create a contract only when a real consumer exists, in the same change as that consumer (see [Contracts](#contracts)). `CurrentTenant` and `BelongsToTenant` are the one exception: they are ready before the first module, because a product that writes this separation itself leaks data when it makes a mistake.
 
 `tests/Arch/ModuleBoundariesTest.php` enforces rules 1–3 and the Identity rule for every `modules/*` directory. It also asserts that every module provider is registered in `bootstrap/providers.php`, and that a module's `Contracts` do not depend on that module's internals. `tests/Arch/MigrationOwnershipTest.php` keeps domain tables out of the host migrations, and `tests/Arch/FrontendBoundaryTest.php` keeps module pages off other modules' controller actions. The tests are built dynamically, so new modules are covered automatically.
 

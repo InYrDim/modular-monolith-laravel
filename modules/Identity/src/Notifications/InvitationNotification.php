@@ -12,6 +12,7 @@ class InvitationNotification extends Notification
         private readonly string $url,
         private readonly string $role,
         private readonly string $inviterName,
+        private readonly ?string $tenantName = null,
     ) {}
 
     /**
@@ -25,12 +26,15 @@ class InvitationNotification extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         $product = config()->string('app.name');
+        $destination = $this->tenantName === null
+            ? $product
+            : __(':tenant on :product', ['tenant' => $this->tenantName, 'product' => $product]);
 
         return (new MailMessage)
             ->subject(__('You are invited to :product', ['product' => $product]))
-            ->line(__(':name invites you to :product as :role.', [
+            ->line(__(':name invites you to :destination as :role.', [
                 'name' => $this->inviterName,
-                'product' => $product,
+                'destination' => $destination,
                 'role' => Str::lower(Str::headline($this->role)),
             ]))
             ->action(__('View invitation'), $this->url)

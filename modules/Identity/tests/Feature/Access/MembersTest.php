@@ -6,6 +6,7 @@ use Modules\Identity\Models\Membership;
 use Modules\Identity\Models\User;
 
 beforeEach(function () {
+    $this->useSingleShape();
     $this->defineRoles();
 });
 

@@ -13,6 +13,14 @@ class AccessRules
     public const ADMIN = 'admin';
 
     /**
+     * Whether the product serves several organizations, each with its own members.
+     */
+    public function hasTenants(): bool
+    {
+        return config()->boolean('access.tenants');
+    }
+
+    /**
      * @return list<string>
      */
     public function roles(): array

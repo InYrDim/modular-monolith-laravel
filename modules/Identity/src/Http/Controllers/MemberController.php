@@ -10,10 +10,10 @@ use Inertia\Response;
 use Modules\Identity\Actions\ChangeMemberRole;
 use Modules\Identity\Actions\RemoveMember;
 use Modules\Identity\Http\Requests\Access\MemberUpdateRequest;
-use Modules\Identity\Models\Invitation;
 use Modules\Identity\Models\Membership;
-use Modules\Identity\Models\User;
 use Modules\Identity\Support\Access;
+use Modules\Identity\Support\AccessOverview;
+use Modules\Identity\Support\AccessRules;
 use Modules\Identity\Support\TenantContext;
 
 class MemberController
@@ -21,8 +21,13 @@ class MemberController
     /**
      * Show the members of the tenant and the open invitations.
      */
-    public function index(Request $request, Access $access, TenantContext $tenants): Response
-    {
+    public function index(
+        Request $request,
+        Access $access,
+        AccessOverview $overview,
+        AccessRules $rules,
+        TenantContext $tenants,
+    ): Response {
         $user = $request->user();
 
         $members = Membership::query()
@@ -45,12 +50,10 @@ class MemberController
 
         return Inertia::render('identity/users', [
             'members' => $members,
-            'invitations' => $this->invitations($user, $tenants->id()),
+            'invitations' => $overview->invitations($user, $tenants->id()),
             'roles' => $user->can('users.manage') ? $access->assignableRoles($user) : [],
-            'superadmins' => $user->can('superadmin') ? [
-                'users' => $this->superadmins($user),
-                'invitations' => $this->invitations($user, null),
-            ] : null,
+            // With tenants, they are on the page that lists the tenants.
+            'superadmins' => $user->can('superadmin') && ! $rules->hasTenants() ? $overview->superadmins($user) : null,
         ]);
     }
 
@@ -88,44 +91,5 @@ class MemberController
         return Gate::allows('users.view')
             ? back(fallback: route('users.index'))
             : redirect(config()->string('fortify.home'));
-    }
-
-    /**
-     * @return list<array{id: int, email: string, role: string, invitedBy: string|null, hasExpired: bool, canManage: bool}>
-     */
-    private function invitations(User $user, ?int $tenantId): array
-    {
-        return array_values(Invitation::query()
-            ->with('inviter:id,name')
-            ->where('tenant_id', $tenantId)
-            ->orderBy('email')
-            ->get()
-            ->map(fn (Invitation $invitation): array => [
-                'id' => $invitation->id,
-                'email' => $invitation->email,
-                'role' => $invitation->role,
-                'invitedBy' => $invitation->inviter?->name,
-                'hasExpired' => $invitation->hasExpired(),
-                'canManage' => $user->can('update', $invitation),
-            ])
-            ->all());
-    }
-
-    /**
-     * @return list<array{id: int, name: string, email: string, isYou: bool}>
-     */
-    private function superadmins(User $user): array
-    {
-        return array_values(User::query()
-            ->where('is_superadmin', true)
-            ->orderBy('name')
-            ->get(['id', 'name', 'email'])
-            ->map(fn (User $superadmin): array => [
-                'id' => $superadmin->id,
-                'name' => $superadmin->name,
-                'email' => $superadmin->email,
-                'isYou' => $superadmin->is($user),
-            ])
-            ->all());
     }
 }

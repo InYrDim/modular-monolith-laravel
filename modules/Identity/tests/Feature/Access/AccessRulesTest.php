@@ -20,6 +20,7 @@ test('the access file only uses roles and permissions that it defines', function
 });
 
 test('a role gives the permissions it lists and no others', function (string $role, bool $canView, bool $canManage) {
+    $this->useSingleShape();
     $this->defineRoles();
 
     $user = User::factory()->withRole($role)->create();

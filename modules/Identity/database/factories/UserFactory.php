@@ -6,7 +6,9 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Modules\Identity\Actions\AddMember;
+use Modules\Identity\Models\Tenant;
 use Modules\Identity\Models\User;
+use Modules\Identity\Support\AccessRules;
 
 /**
  * @extends Factory<User>
@@ -39,12 +41,28 @@ class UserFactory extends Factory
     }
 
     /**
-     * Give every user the default role, as registering does.
+     * Give every user the default role, as registering does. With tenants, they get one of their own.
      */
     public function configure(): static
     {
         return $this->afterCreating(function (User $user): void {
-            app(AddMember::class)->handle($user);
+            app(AddMember::class)->handle($user, $this->hasTenants() ? Tenant::factory()->create()->id : null);
+        });
+    }
+
+    /**
+     * Put the user in these tenants, instead of one of their own.
+     */
+    public function memberOf(Tenant ...$tenants): static
+    {
+        return $this->afterCreating(function (User $user) use ($tenants): void {
+            $role = $user->memberships()->sole()->role;
+
+            $this->removeAccess($user);
+
+            foreach ($tenants as $tenant) {
+                app(AddMember::class)->handle($user, $tenant->id, $role);
+            }
         });
     }
 
@@ -54,7 +72,7 @@ class UserFactory extends Factory
     public function withRole(string $role): static
     {
         return $this->afterCreating(function (User $user) use ($role): void {
-            $user->memberships()->firstOrFail()->update(['role' => $role]);
+            $user->memberships()->get()->each->update(['role' => $role]);
         });
     }
 
@@ -64,7 +82,7 @@ class UserFactory extends Factory
     public function withoutRole(): static
     {
         return $this->afterCreating(function (User $user): void {
-            $user->memberships()->firstOrFail()->delete();
+            $this->removeAccess($user);
         });
     }
 
@@ -108,5 +126,18 @@ class UserFactory extends Factory
             'two_factor_recovery_codes' => encrypt(json_encode(['recovery-code-1'])),
             'two_factor_confirmed_at' => now(),
         ]);
+    }
+
+    private function removeAccess(User $user): void
+    {
+        // The tenant that configure() made for them has no use without them.
+        $this->hasTenants()
+            ? $user->tenants()->get()->each->delete()
+            : $user->memberships()->sole()->delete();
+    }
+
+    private function hasTenants(): bool
+    {
+        return app(AccessRules::class)->hasTenants();
     }
 }

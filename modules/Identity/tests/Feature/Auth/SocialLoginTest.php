@@ -27,6 +27,8 @@ function fakeGoogleUser(array $attributes = []): void
 }
 
 test('login and register screens offer google when it is configured', function (string $route, string $component) {
+    $this->useSingleShape();
+
     $this->get(route($route))
         ->assertInertia(fn (Assert $page) => $page
             ->component($component)
@@ -99,6 +101,7 @@ test('login returns the user to the page they wanted', function () {
 });
 
 test('a new google account registers a verified user without a password', function () {
+    $this->useSingleShape();
     fakeGoogleUser(['email' => 'Ada@Example.com']);
 
     $this->get(route('social.callback', 'google'))->assertRedirect(route('dashboard', absolute: false));
@@ -115,6 +118,7 @@ test('a new google account registers a verified user without a password', functi
 });
 
 test('a google account without a name uses the start of the email', function () {
+    $this->useSingleShape();
     fakeGoogleUser(['name' => null]);
 
     $this->get(route('social.callback', 'google'));
@@ -237,6 +241,7 @@ test('two factor authentication is still required', function () {
 });
 
 test('the session id changes on login', function () {
+    $this->useSingleShape();
     fakeGoogleUser();
     $this->get(route('login'));
     $before = session()->getId();

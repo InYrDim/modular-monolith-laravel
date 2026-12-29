@@ -68,6 +68,7 @@ test('a removed role and a changed role count from the next request', function (
 });
 
 test('pages know what the user may do but not the superadmin column', function () {
+    $this->useSingleShape();
     $this->actingAs(User::factory()->superadmin()->create())
         ->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page
@@ -80,12 +81,14 @@ test('guests may do nothing', function () {
 });
 
 test('a user has one role in a tenant', function () {
+    $this->useSingleShape();
     $user = User::factory()->create();
 
     app(AddMember::class)->handle($user);
 })->throws(UniqueConstraintViolationException::class);
 
 test('the product stops when it is unclear which tenant is meant', function (Closure $arrange) {
+    $this->useSingleShape();
     $user = User::factory()->create();
     $arrange();
 
@@ -98,6 +101,7 @@ test('the product stops when it is unclear which tenant is meant', function (Clo
 ]);
 
 test('users from before roles existed get the default role', function () {
+    $this->useSingleShape();
     $migration = 'modules/Identity/database/migrations/2026_12_28_000002_create_memberships_table.php';
     $users = User::factory()->count(2)->create();
 

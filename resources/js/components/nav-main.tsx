@@ -12,6 +12,10 @@ import type { NavItem } from '@/types';
 export function NavMain({ items }: { items: NavItem[] }) {
     const { isCurrentUrl } = useCurrentUrl();
 
+    if (items.length === 0) {
+        return null;
+    }
+
     return (
         <SidebarGroup className="px-2 py-0">
             <SidebarGroupLabel>Platform</SidebarGroupLabel>

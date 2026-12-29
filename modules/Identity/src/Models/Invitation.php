@@ -26,6 +26,7 @@ use Modules\Identity\Database\Factories\InvitationFactory;
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read User|null $inviter
+ * @property-read Tenant|null $tenant
  */
 #[Fillable(['email', 'role'])]
 #[Hidden(['token_hash'])]
@@ -85,6 +86,14 @@ class Invitation extends Model
     public function inviter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'invited_by');
+    }
+
+    /**
+     * @return BelongsTo<Tenant, $this>
+     */
+    public function tenant(): BelongsTo
+    {
+        return $this->belongsTo(Tenant::class);
     }
 
     /**

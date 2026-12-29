@@ -66,6 +66,7 @@ import ProfileController from '@/actions/Modules/Identity/Http/Controllers/Setti
 ## Security
 
 - Put `auth`, `verified`, and `tenant` on every private route, `can:<permission>` where not every role may enter, and a policy on every record. See [roles-and-tenants.md](roles-and-tenants.md#protect-a-page).
+- With tenants, give every table of a business module a `tenant_id` and every model `BelongsToTenant`, and add the tenant yourself to raw queries, `unique` and `exists` rules, cache keys, and file paths. See [what the trait does not cover](roles-and-tenants.md#separate-the-data-of-a-module).
 - Check a permission, never the name of a role. Roles differ per product, permissions belong to the code.
 - Require password confirmation for destructive or sensitive actions.
 - Add new sensitive columns to `#[Hidden]`; the current user is shared with every page.
@@ -75,7 +76,7 @@ import ProfileController from '@/actions/Modules/Identity/Http/Controllers/Setti
 
 ## Testing
 
-- Write a feature test for each behavior change, including the failure case: guest, a role without the permission, wrong user, invalid input.
+- Write a feature test for each behavior change, including the failure case: guest, a role without the permission, wrong user, a record of another tenant, invalid input.
 - Module tests go in `modules/<Name>/tests/Feature` and are found automatically.
 - Use factories, named routes, and `assertInertia` to check the page and its props.
 - Keep `tests/Arch` intact. When a boundary test fails, move the code or add a contract.

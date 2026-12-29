@@ -2,6 +2,10 @@
 
 use Laravel\Fortify\Features;
 
+beforeEach(function () {
+    $this->useSingleShape();
+});
+
 dataset('guest forms', [
     'registration' => ['register.store', Features::registration()],
     'password reset link' => ['password.email', Features::resetPasswords()],

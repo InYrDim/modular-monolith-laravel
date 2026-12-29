@@ -31,6 +31,15 @@ it('shows the error page for an unknown address', function () {
         ->assertInertia(fn (Assert $page) => $page->component('error')->where('status', 404));
 });
 
+it('leaves out the props that other pages share', function () {
+    $this->get('/_test/abort/500')
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('error')
+            ->missing('auth')
+            ->missing('canRegister')
+            ->missing('tenancy'));
+});
+
 it('answers an Inertia visit with the error page', function () {
     $this->get('/does-not-exist', [
         'X-Inertia' => 'true',

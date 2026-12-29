@@ -19,3 +19,11 @@ export type AuthLayoutProps = {
     title?: string;
     description?: string;
 };
+
+/** A list from the paginate() method of Laravel. */
+export type Paginated<T> = {
+    data: T[];
+    prev_page_url: string | null;
+    next_page_url: string | null;
+    total: number;
+};

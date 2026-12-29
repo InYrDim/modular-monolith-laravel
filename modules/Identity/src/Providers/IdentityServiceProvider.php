@@ -4,6 +4,7 @@ namespace Modules\Identity\Providers;
 
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Http\Kernel;
 use Illuminate\Http\Request;
@@ -21,7 +22,13 @@ use Laravel\Fortify\Fortify;
 use Modules\Identity\Actions\Fortify\CreateNewUser;
 use Modules\Identity\Actions\Fortify\ResetUserPassword;
 use Modules\Identity\Console\Commands\MakeSuperadminCommand;
+use Modules\Identity\Contracts\CurrentTenant;
+use Modules\Identity\Http\Middleware\RefuseStaleTenant;
+use Modules\Identity\Http\Middleware\RequireOpenRegistration;
 use Modules\Identity\Http\Middleware\RequireTenant;
+use Modules\Identity\Http\Middleware\RequireTenantsShape;
+use Modules\Identity\Http\Middleware\ResolveTenant;
+use Modules\Identity\Http\Middleware\ShareIdentityProps;
 use Modules\Identity\Listeners\MarkSessionWithoutPassword;
 use Modules\Identity\Models\User;
 use Modules\Identity\Support\Access;
@@ -39,6 +46,7 @@ class IdentityServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../../config/identity.php', 'identity');
 
         $this->app->scoped(TenantContext::class);
+        $this->app->bind(CurrentTenant::class, TenantContext::class);
     }
 
     /**
@@ -52,6 +60,7 @@ class IdentityServiceProvider extends ServiceProvider
         $this->configureViews();
         $this->configureRateLimiting();
         $this->configureAccess();
+        $this->configureMiddleware();
 
         Event::listen(Login::class, MarkSessionWithoutPassword::class);
 
@@ -134,7 +143,7 @@ class IdentityServiceProvider extends ServiceProvider
     }
 
     /**
-     * Turn the permissions in config/access.php into gates, and protect routes with "tenant".
+     * Turn the permissions in config/access.php into gates.
      *
      * There is no Gate::before for superadmins. They have every permission in the
      * file, and other gates and policies still decide for themselves.
@@ -146,13 +155,30 @@ class IdentityServiceProvider extends ServiceProvider
         }
 
         Gate::define('superadmin', fn (User $user): bool => $user->isSuperadmin());
+    }
 
-        Route::aliasMiddleware('tenant', RequireTenant::class);
+    /**
+     * Find the current tenant on every request, and protect routes with "tenant".
+     */
+    private function configureMiddleware(): void
+    {
+        Route::aliasMiddleware('registration', RequireOpenRegistration::class);
+        Route::middlewareGroup('tenant', [RefuseStaleTenant::class, RequireTenant::class]);
 
-        // Users without a role must be stopped before a record is loaded from the URL.
         $this->callAfterResolving(HttpKernel::class, function (HttpKernel $kernel): void {
-            if ($kernel instanceof Kernel) {
-                $kernel->addToMiddlewarePriorityBefore(SubstituteBindings::class, RequireTenant::class);
+            if (! $kernel instanceof Kernel) {
+                return;
+            }
+
+            $kernel->appendMiddlewareToGroup('web', ResolveTenant::class);
+            $kernel->appendMiddlewareToGroup('web', ShareIdentityProps::class);
+
+            // A page that does not exist must not ask for a login first.
+            $kernel->addToMiddlewarePriorityBefore(AuthenticatesRequests::class, RequireTenantsShape::class);
+
+            // The tenant decides which records exist, so it comes before a record is loaded from the URL.
+            foreach ([ResolveTenant::class, RefuseStaleTenant::class, RequireTenant::class] as $middleware) {
+                $kernel->addToMiddlewarePriorityBefore(SubstituteBindings::class, $middleware);
             }
         });
     }

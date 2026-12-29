@@ -11,7 +11,11 @@ use Modules\Identity\Http\Controllers\Settings\ProfileController;
 use Modules\Identity\Http\Controllers\Settings\SecurityController;
 use Modules\Identity\Http\Controllers\SocialLoginController;
 use Modules\Identity\Http\Controllers\SuperadminController;
+use Modules\Identity\Http\Controllers\Tenants\CurrentTenantController;
+use Modules\Identity\Http\Controllers\Tenants\TenantController;
 use Modules\Identity\Http\Middleware\ConfirmUserWithoutPassword;
+use Modules\Identity\Http\Middleware\RefuseStaleTenant;
+use Modules\Identity\Http\Middleware\RequireTenantsShape;
 
 Route::middleware(['auth'])->group(function () {
     Route::redirect('settings', '/settings/profile');
@@ -51,6 +55,10 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
     Route::post('invitations', [InvitationController::class, 'store'])
         ->middleware(['can:users.manage', 'throttle:invitations'])
         ->name('invitations.store');
+});
+
+// Not behind all of "tenant", because superadmins invite each other from outside the tenants.
+Route::middleware(['auth', 'verified', RefuseStaleTenant::class])->group(function () {
     Route::post('invitations/{invitation}/resend', [InvitationController::class, 'resend'])
         ->middleware('throttle:invitations')
         ->name('invitations.resend');
@@ -63,6 +71,24 @@ Route::middleware(['auth', 'verified', 'can:superadmin', RequirePassword::class]
         ->name('superadmins.store');
     Route::delete('superadmins/{user}', [SuperadminController::class, 'destroy'])->name('superadmins.destroy');
 });
+
+// These addresses do not exist in a product for one organization.
+Route::middleware([RequireTenantsShape::class, 'auth', 'verified'])
+    ->prefix('tenants')
+    ->name('tenants.')
+    ->whereNumber('tenant')
+    ->group(function () {
+        Route::get('choose', [CurrentTenantController::class, 'create'])->name('choose');
+        Route::post('{tenant}/enter', [CurrentTenantController::class, 'store'])->name('enter');
+
+        Route::middleware('can:superadmin')->group(function () {
+            Route::get('/', [TenantController::class, 'index'])->name('index');
+            Route::post('/', [TenantController::class, 'store'])->middleware('throttle:invitations')->name('store');
+            Route::post('leave', [CurrentTenantController::class, 'destroy'])->name('leave');
+            Route::get('{tenant}', [TenantController::class, 'show'])->name('show');
+            Route::patch('{tenant}', [TenantController::class, 'update'])->name('update');
+        });
+    });
 
 Route::prefix('invitations/{token}')->middleware('throttle:invitation-links')->group(function () {
     Route::get('/', [AcceptInvitationController::class, 'show'])->name('invitations.show');

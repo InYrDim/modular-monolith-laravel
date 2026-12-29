@@ -16,6 +16,7 @@ type Props = {
     state: State;
     email: string | null;
     role: string | null;
+    tenant: string | null;
     invitedBy: string | null;
     acceptUrl: string;
     passwordRules: string;
@@ -166,6 +167,7 @@ AcceptInvitation.layout = ({
     state,
     email,
     role,
+    tenant,
     invitedBy,
 }: Props & { name: string }) => {
     if (state === 'invalid') {
@@ -181,7 +183,7 @@ AcceptInvitation.layout = ({
         : `${email} is invited`;
 
     return {
-        title: `You are invited to ${name}`,
+        title: `You are invited to ${tenant ?? name}`,
         description: `${invited} as ${roleLabel(role ?? '').toLowerCase()}.`,
     };
 };

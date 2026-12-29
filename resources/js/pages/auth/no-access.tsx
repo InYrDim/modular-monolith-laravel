@@ -22,8 +22,15 @@ export default function NoAccess() {
     );
 }
 
-NoAccess.layout = {
-    title: 'You have no access',
-    description:
-        'Your account has no role here. Ask the person who manages the users to give you one.',
-};
+NoAccess.layout = ({ suspendedTenant }: { suspendedTenant: string | null }) =>
+    suspendedTenant === null
+        ? {
+              title: 'You have no access',
+              description:
+                  'Your account has no role here. Ask the person who manages the users to give you one.',
+          }
+        : {
+              title: `${suspendedTenant} is suspended`,
+              description:
+                  'You cannot work here until it is activated again. Your account and your data are still there.',
+          };
