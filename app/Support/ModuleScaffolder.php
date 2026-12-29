@@ -295,6 +295,7 @@ PHP;
 <?php
 
 // {$module} routes. Loaded inside the "web" middleware group by {$module}ServiceProvider.
+// Private routes use Route::middleware(['auth', 'verified', 'tenant']).
 PHP."\n";
     }
 

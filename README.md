@@ -54,6 +54,10 @@ Fortify provides registration, login, email verification, password reset, passwo
 
 Flows, routes, security defaults, and common changes such as setting up Google login or closing registration are in [docs/authentication.md](docs/authentication.md).
 
+## Roles and permissions
+
+Roles and their permissions are defined in `config/access.php` and checked with Laravel's `can`. Superadmins stand above every role. They manage users at `/users` and invite people by email. `php artisan identity:superadmin you@example.com` makes the first one. See [docs/roles-and-tenants.md](docs/roles-and-tenants.md).
+
 ## Log Viewer
 
 [`opcodesio/log-viewer`](https://github.com/opcodesio/log-viewer) is available at `/log-viewer` in the `local` environment to browse, search, and download files in `storage/logs`. Assets are served directly from `vendor/` (do not run `log-viewer:publish`).

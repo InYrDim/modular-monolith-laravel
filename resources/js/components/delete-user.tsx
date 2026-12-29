@@ -93,6 +93,8 @@ export default function DeleteUser({ hasPassword }: Props) {
                                         </div>
                                     )}
 
+                                    <InputError message={errors.account} />
+
                                     <DialogFooter className="gap-2">
                                         <DialogClose asChild>
                                             <Button

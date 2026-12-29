@@ -5,6 +5,7 @@ namespace Modules\Identity\Database\Factories;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Modules\Identity\Actions\AddMember;
 use Modules\Identity\Models\User;
 
 /**
@@ -33,7 +34,48 @@ class UserFactory extends Factory
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
+            'is_superadmin' => false,
         ];
+    }
+
+    /**
+     * Give every user the default role, as registering does.
+     */
+    public function configure(): static
+    {
+        return $this->afterCreating(function (User $user): void {
+            app(AddMember::class)->handle($user);
+        });
+    }
+
+    /**
+     * Give the user another role than the default one.
+     */
+    public function withRole(string $role): static
+    {
+        return $this->afterCreating(function (User $user) use ($role): void {
+            $user->memberships()->firstOrFail()->update(['role' => $role]);
+        });
+    }
+
+    /**
+     * Indicate that the user has an account, but no role in the product.
+     */
+    public function withoutRole(): static
+    {
+        return $this->afterCreating(function (User $user): void {
+            $user->memberships()->firstOrFail()->delete();
+        });
+    }
+
+    /**
+     * Indicate that the user has every permission.
+     */
+    public function superadmin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_superadmin' => true,
+        ]);
     }
 
     /**

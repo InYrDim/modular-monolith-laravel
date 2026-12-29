@@ -17,6 +17,22 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
+     * Use fixed roles, so a test does not depend on the roles of the product.
+     */
+    protected function defineRoles(): void
+    {
+        config([
+            'access.default_role' => 'member',
+            'access.roles' => [
+                'member' => [],
+                'viewer' => ['users.view'],
+                'manager' => ['users.manage'],
+                'admin' => ['users.view', 'users.manage'],
+            ],
+        ]);
+    }
+
+    /**
      * Turn on Google login, which stays hidden until its credentials are set.
      */
     protected function configureGoogleLogin(): void

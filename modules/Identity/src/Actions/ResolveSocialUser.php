@@ -9,6 +9,7 @@ use Laravel\Socialite\Contracts\User as SocialUser;
 use Modules\Identity\Exceptions\SocialLoginRefused;
 use Modules\Identity\Models\SocialAccount;
 use Modules\Identity\Models\User;
+use Modules\Identity\Support\OpenedInvitation;
 use Modules\Identity\Support\SocialProviders;
 
 /**
@@ -16,7 +17,11 @@ use Modules\Identity\Support\SocialProviders;
  */
 class ResolveSocialUser
 {
-    public function __construct(private readonly SocialProviders $providers) {}
+    public function __construct(
+        private readonly SocialProviders $providers,
+        private readonly AddMember $addMember,
+        private readonly OpenedInvitation $openedInvitation,
+    ) {}
 
     /**
      * Find, link, or register the user behind a social login.
@@ -54,8 +59,7 @@ class ResolveSocialUser
         }
 
         return DB::transaction(function () use ($provider, $providerId, $label, $email, $socialUser): User {
-            // MySQL also matches lookalikes such as "é" and "e", so compare again.
-            $user = User::query()->where('email', $email)->get()->firstWhere('email', '===', $email);
+            $user = User::findByEmail($email);
 
             if ($user === null) {
                 $user = $this->register($email, (string) $socialUser->getName());
@@ -76,9 +80,17 @@ class ResolveSocialUser
         });
     }
 
+    /**
+     * Create an account with a verified email.
+     *
+     * While registration is closed, only an invited person gets one. They have no
+     * role until they accept the invitation.
+     */
     private function register(string $email, string $name): User
     {
-        if (! Features::enabled(Features::registration())) {
+        $isOpen = Features::enabled(Features::registration());
+
+        if (! $isOpen && ! $this->openedInvitation->isFor($email)) {
             throw new SocialLoginRefused(__('There is no account for this email address.'));
         }
 
@@ -88,6 +100,10 @@ class ResolveSocialUser
         ]);
 
         $user->markEmailAsVerified();
+
+        if ($isOpen) {
+            $this->addMember->handle($user);
+        }
 
         return $user;
     }

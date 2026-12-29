@@ -68,7 +68,7 @@ When Herd (or a similar tool) already serves the directory, do not run `php arti
 5. The dashboard opens.
 6. `composer test` passes.
 
-The template ships no seeded user, so registering is the way in. The "Continue with Google" button appears only after you [set up Google login](authentication.md#set-up-google-login).
+The template ships no seeded user, so registering is the way in. To manage users as well, [make yourself a superadmin](roles-and-tenants.md#make-the-first-superadmin). The "Continue with Google" button appears only after you [set up Google login](authentication.md#set-up-google-login).
 
 ## Use another database
 

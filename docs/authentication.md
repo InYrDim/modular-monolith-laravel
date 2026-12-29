@@ -33,29 +33,31 @@ Authentication is session-based and built on [Laravel Fortify](https://laravel.c
 | Google login              | On      | Hidden until its credentials are set; see [Set up Google login](#set-up-google-login) |
 | Passkeys                  | Off     | Implemented and tested; see [Enable passkeys](#enable-passkeys)                       |
 
-Not included: roles and permissions, API tokens. Design the roles model early if the product needs one. For tokens, settle the API contract first ([architecture/modules.md](architecture/modules.md#module-provider)).
+Roles, permissions, and invitations are described in [roles-and-tenants.md](roles-and-tenants.md). Not included: API tokens. Settle the API contract first ([architecture/modules.md](architecture/modules.md#module-provider)).
 
 ## Flows
 
-**Registration.** `POST /register` runs `CreateNewUser`, logs the user in, and sends the verification email. Routes behind `verified` redirect to `/email/verify` until the link is opened.
+**Registration.** `POST /register` runs `CreateNewUser`, which also gives the user the default role, logs the user in, and sends the verification email. Routes behind `verified` redirect to `/email/verify` until the link is opened.
 
 **Login.** `POST /login` lowercases the email, then checks the credentials. An account with confirmed two-factor authentication goes to `/two-factor-challenge` and is only logged in after a valid code or recovery code. Everyone else goes to `/dashboard` (`home` in `config/fortify.php`).
 
 **Google login.** The login and register pages send the visitor to Google, which returns them to `/auth/google/callback`. What happens next depends on the Google account:
 
-| Google account                                                | Result                                                                                                                                                      |
-| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Already linked                                                | Logs in                                                                                                                                                     |
-| Its email is unknown here                                     | Creates a verified account without a password and logs in. Refused when registration is off                                                                 |
-| Its email belongs to a local account with a verified email    | Gmail and Google Workspace addresses: links the two and logs in. Refused for other addresses, and when that account is linked to a different Google account |
-| Its email belongs to a local account with an unverified email | Refused. Otherwise someone could register an address they do not own and wait for its owner to log in                                                       |
-| Google has not verified its email                             | Refused                                                                                                                                                     |
+| Google account                                                | Result                                                                                                                                                                                                |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Already linked                                                | Logs in                                                                                                                                                                                               |
+| Its email is unknown here                                     | Creates a verified account without a password and logs in. When registration is off, only for someone who opened an [invitation](roles-and-tenants.md#invitations) for that email in the same browser |
+| Its email belongs to a local account with a verified email    | Gmail and Google Workspace addresses: links the two and logs in. Refused for other addresses, and when that account is linked to a different Google account                                           |
+| Its email belongs to a local account with an unverified email | Refused. Otherwise someone could register an address they do not own and wait for its owner to log in                                                                                                 |
+| Google has not verified its email                             | Refused                                                                                                                                                                                               |
 
 The limit on other addresses follows [Google's advice](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token): Google checked such an address once, when the Google account was created, and it may have a new owner since. Those users keep logging in with their password.
 
 Two-factor authentication still applies after Google. There is no "Remember me", so the login lasts as long as the session. The link is stored in `social_accounts` under Google's user ID, so changing the email address on either side keeps it. No Google tokens are stored.
 
 Resetting a forgotten password removes the links, because it is also how an owner takes back an account someone else got into. At the next Google login the account is linked again under the same rules as any existing account, so users whose address is not on Gmail or Google Workspace log in with their password from then on.
+
+**Account deletion.** At `/settings/profile`, after confirming the password. The last superadmin and the last `admin` are refused, with a message that says what to do first.
 
 **Users without a password.** Google login creates accounts whose `password` is null, and password login always fails for them. They set a first password at `/settings/security`, or through "Forgot password" while logged out. Check with `$user->hasPassword()` before asking anyone for a password.
 
@@ -86,8 +88,11 @@ Resetting a forgotten password removes the links, because it is also how an owne
 | `POST /settings/password`            | `user-password.store`                | Verified, password confirmation, no password yet                        |
 | `PUT /settings/password`             | `user-password.update`               | Verified, current password                                              |
 | `GET /settings/appearance`           | `appearance.edit`                    | Verified                                                                |
+| `GET /no-access`                     | `access.none`                        | Logged in                                                               |
+| `GET /invitations/{token}`           | `invitations.show`                   | Anyone with the link                                                    |
+| `POST /invitations/{token}/accept`   | `invitations.accept`                 | Anyone with the link; an existing account must log in first             |
 
-The two-factor management endpoints live under `/user/two-factor-*`. Run `php artisan route:list` for the complete list.
+Managing users is described in [roles-and-tenants.md](roles-and-tenants.md#manage-users), and the two-factor management endpoints live under `/user/two-factor-*`. Run `php artisan route:list` for the complete list.
 
 ## Security defaults
 
@@ -104,6 +109,8 @@ The two-factor management endpoints live under `/user/two-factor-*`. Run `php ar
 | Social login                                      | 10 per minute per endpoint and IP |
 | Set or change password                            | 6 per minute                      |
 | Registration, password reset link, password reset | 10 per minute per form and IP     |
+| Sending invitations                               | 10 per minute per user            |
+| Opening or accepting an invitation                | 10 per minute per endpoint and IP |
 
 Over the limit, the visitor sees the error page with the time to wait and a button back to the form. Password reset emails are also limited to one per 60 seconds per account. The limiters are in `IdentityServiceProvider`; `guest-forms` covers the forms that Fortify has no limiter option for. Limits per IP need a correct `TRUSTED_PROXIES`: behind an unknown proxy, all visitors share one address and lock each other out.
 
@@ -116,7 +123,7 @@ Over the limit, the visitor sees the error page with the time to wait and a butt
 ```php
 use Illuminate\Auth\Middleware\RequirePassword;
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
     Route::get('reports', ReportController::class)->name('reports.index');
 
     Route::delete('reports/{report}', [ReportController::class, 'destroy'])
@@ -125,12 +132,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 ```
 
-Middleware only proves who the user is. Whether they may touch this record is a policy: put it at `modules/<Name>/src/Policies/<Model>Policy.php`, where Laravel finds it without registration.
+`auth` and `verified` prove who the user is, and `tenant` that they have a role. To ask for a permission, add `can:<permission>` ([roles-and-tenants.md](roles-and-tenants.md#protect-a-page)). Whether they may touch this record is a policy: put it at `modules/<Name>/src/Policies/<Model>Policy.php`, where Laravel finds it without registration.
 
 ## Read the current user
 
 - PHP: `$request->user()`.
-- React: `usePage().props.auth.user`, shared by `HandleInertiaRequests` and typed in `resources/js/types/auth.ts`.
+- React: `usePage().props.auth.user`, and `auth.can` with their permissions. `HandleInertiaRequests` shares both, and `resources/js/types/auth.ts` types them.
 
 The whole model is shared with the browser except the attributes in `#[Hidden]` on `User`. Add every new sensitive column there.
 
@@ -146,6 +153,8 @@ After any change to routes or features, run `php artisan wayfinder:generate --wi
 2. Remove the `register` import and link from `resources/js/pages/auth/login.tsx` and `resources/js/pages/welcome.tsx`, and delete `resources/js/pages/auth/register.tsx`.
 3. Remove `Fortify::registerView(...)` from `IdentityServiceProvider`.
 4. Run `npm run types:check`.
+
+People can still get an account through an [invitation](roles-and-tenants.md#invitations).
 
 Step 2 is required: Wayfinder generates nothing for a disabled route, so a leftover import breaks the build. The registration tests skip themselves.
 
@@ -224,6 +233,7 @@ Set `home` in `config/fortify.php`. For a destination that depends on the user, 
 | Need                                   | Use                                                                                   |
 | -------------------------------------- | ------------------------------------------------------------------------------------- |
 | Verified user                          | `User::factory()->create()` (password: `password`)                                    |
+| User with another role, or none        | See [roles-and-tenants.md](roles-and-tenants.md#testing)                              |
 | Unverified user                        | `User::factory()->unverified()->create()`                                             |
 | User with two-factor on                | `User::factory()->withTwoFactor()->create()`                                          |
 | Skip the password confirmation screen  | `->withSession(['auth.password_confirmed_at' => time()])`                             |

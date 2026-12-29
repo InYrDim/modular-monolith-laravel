@@ -56,14 +56,17 @@ import ProfileController from '@/actions/Modules/Identity/Http/Controllers/Setti
 ```
 
 - After changing a route or controller, run `php artisan wayfinder:generate --with-form`. The output is generated and not committed.
+- Add menu items in `resources/js/hooks/use-main-nav.ts`, with the `permission` they need.
 - Look in `resources/js/components` and `components/ui` before writing a component.
+- A page title that depends on the props goes in `Page.layout = (props) => ({ title })`, as `auth/accept-invitation.tsx` does. For one that depends on state, use `setLayoutProps` in an effect that returns `resetLayoutProps`; otherwise the title stays on the next page after a form submission.
 - Send only the fields the page shows. Map models to arrays in the controller, as `SecurityController` does for passkeys; every prop is readable in the browser.
 - Stop a request with `abort(403)` or a policy, and the visitor gets the error page. Its texts are in `resources/js/pages/error.tsx`. It receives no shared props, so it must not read `auth.user`.
 - Routes that can be switched off have no Wayfinder function. Pass their URL as a prop, as the login page does for passkeys.
 
 ## Security
 
-- Put `auth` and `verified` on every private route, and a policy on every record. See [authentication.md](authentication.md#protect-a-route).
+- Put `auth`, `verified`, and `tenant` on every private route, `can:<permission>` where not every role may enter, and a policy on every record. See [roles-and-tenants.md](roles-and-tenants.md#protect-a-page).
+- Check a permission, never the name of a role. Roles differ per product, permissions belong to the code.
 - Require password confirmation for destructive or sensitive actions.
 - Add new sensitive columns to `#[Hidden]`; the current user is shared with every page.
 - Rate limit public forms and anything that sends mail.
@@ -72,7 +75,7 @@ import ProfileController from '@/actions/Modules/Identity/Http/Controllers/Setti
 
 ## Testing
 
-- Write a feature test for each behavior change, including the failure case: guest, wrong user, invalid input.
+- Write a feature test for each behavior change, including the failure case: guest, a role without the permission, wrong user, invalid input.
 - Module tests go in `modules/<Name>/tests/Feature` and are found automatically.
 - Use factories, named routes, and `assertInertia` to check the page and its props.
 - Keep `tests/Arch` intact. When a boundary test fails, move the code or add a contract.

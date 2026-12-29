@@ -4,8 +4,12 @@ namespace Modules\Identity\Providers;
 
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Http\Kernel as HttpKernel;
+use Illuminate\Foundation\Http\Kernel;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -16,8 +20,14 @@ use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 use Modules\Identity\Actions\Fortify\CreateNewUser;
 use Modules\Identity\Actions\Fortify\ResetUserPassword;
+use Modules\Identity\Console\Commands\MakeSuperadminCommand;
+use Modules\Identity\Http\Middleware\RequireTenant;
 use Modules\Identity\Listeners\MarkSessionWithoutPassword;
+use Modules\Identity\Models\User;
+use Modules\Identity\Support\Access;
+use Modules\Identity\Support\AccessRules;
 use Modules\Identity\Support\SocialProviders;
+use Modules\Identity\Support\TenantContext;
 
 class IdentityServiceProvider extends ServiceProvider
 {
@@ -27,6 +37,8 @@ class IdentityServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__.'/../../config/identity.php', 'identity');
+
+        $this->app->scoped(TenantContext::class);
     }
 
     /**
@@ -39,8 +51,11 @@ class IdentityServiceProvider extends ServiceProvider
         $this->configureActions();
         $this->configureViews();
         $this->configureRateLimiting();
+        $this->configureAccess();
 
         Event::listen(Login::class, MarkSessionWithoutPassword::class);
+
+        $this->commands([MakeSuperadminCommand::class]);
 
         if (! $this->app->routesAreCached()) {
             Route::middleware('web')->group(__DIR__.'/../../routes/web.php');
@@ -119,6 +134,30 @@ class IdentityServiceProvider extends ServiceProvider
     }
 
     /**
+     * Turn the permissions in config/access.php into gates, and protect routes with "tenant".
+     *
+     * There is no Gate::before for superadmins. They have every permission in the
+     * file, and other gates and policies still decide for themselves.
+     */
+    private function configureAccess(): void
+    {
+        foreach (app(AccessRules::class)->permissions() as $permission) {
+            Gate::define($permission, fn (User $user): bool => app(Access::class)->allows($user, $permission));
+        }
+
+        Gate::define('superadmin', fn (User $user): bool => $user->isSuperadmin());
+
+        Route::aliasMiddleware('tenant', RequireTenant::class);
+
+        // Users without a role must be stopped before a record is loaded from the URL.
+        $this->callAfterResolving(HttpKernel::class, function (HttpKernel $kernel): void {
+            if ($kernel instanceof Kernel) {
+                $kernel->addToMiddlewarePriorityBefore(SubstituteBindings::class, RequireTenant::class);
+            }
+        });
+    }
+
+    /**
      * Configure rate limiting.
      */
     private function configureRateLimiting(): void
@@ -143,6 +182,14 @@ class IdentityServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('social', function (Request $request) {
+            return Limit::perMinute(10)->by($request->route()?->getName().'|'.$request->ip());
+        });
+
+        RateLimiter::for('invitations', function (Request $request) {
+            return Limit::perMinute(10)->by((string) $request->user()?->getAuthIdentifier());
+        });
+
+        RateLimiter::for('invitation-links', function (Request $request) {
             return Limit::perMinute(10)->by($request->route()?->getName().'|'.$request->ip());
         });
 

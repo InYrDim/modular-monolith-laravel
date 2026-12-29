@@ -30,13 +30,15 @@ Keep the original history only if the template's commits are wanted; a fresh his
 - `README.md` → describe the product, not the starter kit
 - Herd creates the site from the directory name; rename the directory before adding the site
 
-## 3. Review auth defaults
+## 3. Review auth defaults and roles
 
 `config/fortify.php` enables registration, password reset, email verification, and two-factor authentication. Login with Google is on by default but hidden until its credentials are set. Passkeys are implemented but off by default. Disable what the product does not allow — `Features::registration()` for invite-only products. Keep `emailVerification` and `twoFactorAuthentication` unless there is a reason not to.
 
 Ask the user whether the product wants Google login. If yes, follow "Set up Google login" in `docs/authentication.md`; the user creates the credentials and writes them to `.env`. If no, follow "Switch Google login off" there.
 
 Pages import the routes of the Fortify features, so switching one on or off also means editing pages and tests. Follow "Common changes" in `docs/authentication.md`.
+
+Ask the user who may manage other users. Only superadmins can by default; if a role should do it too, uncomment `admin` in `config/access.php`. Leave `tenants` on `false`, because products for several organizations are not supported yet. See `docs/roles-and-tenants.md`.
 
 ## 4. Remove remaining placeholders
 
@@ -73,6 +75,8 @@ composer dev     # server, queue, logs, Vite
 
 The first `migrate` creates `database/database.sqlite` if it does not exist.
 
+Then the user makes themselves the first superadmin with `php artisan identity:superadmin <email>`, and opens the link it prints.
+
 ## 8. Before production
 
 - `APP_ENV=production`, `APP_DEBUG=false`, `php artisan optimize` in the deploy step
@@ -84,7 +88,7 @@ The first `migrate` creates `database/database.sqlite` if it does not exist.
 - Real mail transport, verified domain, test send
 - Backups for the database and `storage/`
 - Error tracking and log retention
-- Authorization: no roles/permissions model exists yet — design it early if needed
+- Two superadmins made, both with two-factor authentication
 
 Smoke-check after the first deploy:
 
