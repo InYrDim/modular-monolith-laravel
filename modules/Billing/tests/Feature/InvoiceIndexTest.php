@@ -4,6 +4,10 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Billing\Models\Invoice;
 use Modules\Identity\Models\User;
 
+beforeEach(function () {
+    $this->useSingleShape();
+});
+
 it('lists invoices with owners resolved through the identity contract', function () {
     $owner = User::factory()->create([
         'name' => 'Ada Lovelace',
@@ -46,4 +50,10 @@ it('renders an invoice whose owner no longer exists without failing', function (
 
 it('redirects guests to the login page', function () {
     $this->get(route('billing.invoices.index'))->assertRedirect(route('login'));
+});
+
+it('stops an account without access to the product', function () {
+    $this->actingAs(User::factory()->withoutRole()->create())
+        ->get(route('billing.invoices.index'))
+        ->assertRedirect(route('access.none'));
 });

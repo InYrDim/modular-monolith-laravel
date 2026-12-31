@@ -14,7 +14,8 @@ interface UserDirectory
 {
     /**
      * @param  list<int>  $ids
-     * @return array<int, UserSummary> Keyed by user id; unknown ids are omitted.
+     * @return array<int, UserSummary> Keyed by user id. Only members of the current
+     *                                 tenant are returned; other ids are omitted.
      */
     public function summaries(array $ids): array;
 }

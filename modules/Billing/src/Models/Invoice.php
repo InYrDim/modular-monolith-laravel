@@ -9,9 +9,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Modules\Billing\Database\Factories\InvoiceFactory;
+use Modules\Identity\Contracts\BelongsToTenant;
 
 /**
  * @property int $id
+ * @property int $tenant_id
  * @property int $user_id The owning user, resolved through Identity\Contracts\UserDirectory.
  * @property string $number
  * @property int $amount_cents
@@ -25,6 +27,8 @@ use Modules\Billing\Database\Factories\InvoiceFactory;
 #[UseFactory(InvoiceFactory::class)]
 class Invoice extends Model
 {
+    use BelongsToTenant;
+
     /** @use HasFactory<InvoiceFactory> */
     use HasFactory;
 
