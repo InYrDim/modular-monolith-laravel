@@ -20,6 +20,8 @@ use Modules\Identity\Models\User;
  * @property int $id
  * @property int $tenant_id
  * @property string $body
+ * @property int $likes
+ * @property int $shares
  */
 class TenantNote extends Model
 {
@@ -28,6 +30,8 @@ class TenantNote extends Model
     public $timestamps = false;
 
     protected $guarded = [];
+
+    protected $attributes = ['likes' => 5, 'shares' => 5];
 }
 
 class WriteTenantNote implements ShouldQueue
@@ -69,6 +73,8 @@ beforeEach(function () {
         $table->id();
         $table->unsignedBigInteger('tenant_id');
         $table->string('body');
+        $table->integer('likes');
+        $table->integer('shares');
     });
 
     [$this->acme, $this->globex] = Tenant::factory()->count(2)->create();
@@ -94,6 +100,16 @@ function notesPerTenant(): array
         ->all();
 }
 
+/**
+ * The record as it is in the database, whatever the current tenant is.
+ *
+ * @return array<string, mixed>
+ */
+function storedNote(TenantNote $note): array
+{
+    return TenantNote::query()->withoutGlobalScopes()->findOrFail($note->id)->getAttributes();
+}
+
 test('new records are stored under the current tenant', function () {
     expect($this->note->tenant_id)->toBe($this->acme->id)
         ->and($this->foreignNote->tenant_id)->toBe($this->globex->id);
@@ -113,13 +129,48 @@ test('records of another tenant are not updated or deleted by a query', function
 });
 
 test('a record that was loaded in another tenant cannot be changed', function (Closure $change) {
+    $stored = storedNote($this->foreignNote);
+
     expect(fn () => $change($this->foreignNote))->toThrow(LogicException::class, 'belongs to another tenant');
 
-    expect(notesPerTenant()[$this->globex->id])->toBe(['globex']);
+    expect(storedNote($this->foreignNote))->toBe($stored);
 })->with([
     'update' => fn (TenantNote $note) => $note->update(['body' => 'changed']),
     'delete' => fn (TenantNote $note) => $note->delete(),
+    'increment' => fn (TenantNote $note) => $note->increment('likes'),
+    'decrement' => fn (TenantNote $note) => $note->decrement('likes'),
+    'increment each' => fn (TenantNote $note) => $note->incrementEach(['likes' => 1, 'shares' => 2]),
+    'decrement each' => fn (TenantNote $note) => $note->decrementEach(['likes' => 1, 'shares' => 2]),
+    'increment and take over' => fn (TenantNote $note) => $note->increment('likes', 1, ['tenant_id' => app(CurrentTenant::class)->id()]),
 ]);
+
+test('a record cannot be moved to another tenant while a number is changed', function (Closure $move) {
+    $stored = storedNote($this->note);
+
+    expect(fn () => $move($this->note, ['tenant_id' => $this->globex->id]))
+        ->toThrow(LogicException::class, 'belongs to another tenant');
+
+    expect(storedNote($this->note))->toBe($stored);
+})->with([
+    'increment' => fn (TenantNote $note, array $extra) => $note->increment('likes', 1, $extra),
+    'decrement' => fn (TenantNote $note, array $extra) => $note->decrement('likes', 1, $extra),
+    'increment each' => fn (TenantNote $note, array $extra) => $note->incrementEach(['likes' => 1, 'shares' => 2], $extra),
+    'decrement each' => fn (TenantNote $note, array $extra) => $note->decrementEach(['likes' => 1, 'shares' => 2], $extra),
+]);
+
+test('the numbers of a record in the current tenant can be changed', function () {
+    $this->note->increment('likes', 3, ['body' => 'liked']);
+    $this->note->decrement('shares');
+    $this->note->incrementEach(['likes' => 1, 'shares' => 2]);
+    $this->note->decrementEach(['likes' => 2, 'shares' => 1]);
+
+    expect(storedNote($this->note))->toMatchArray([
+        'tenant_id' => $this->acme->id,
+        'body' => 'liked',
+        'likes' => 7,
+        'shares' => 5,
+    ]);
+});
 
 test('a record cannot be created in or moved to another tenant', function () {
     $foreign = ['tenant_id' => $this->globex->id];

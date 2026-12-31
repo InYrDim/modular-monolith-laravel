@@ -17,6 +17,11 @@ use LogicException;
  * runs updateOrInsert() and truncate() without scopes, so use updateOrCreate() and
  * delete() instead.
  *
+ * Records are checked by model events. The methods that end in "Quietly" and
+ * withoutEvents() skip them, so they can change or move a record of another tenant.
+ * A record that was loaded without its "tenant_id" cannot be checked either, and
+ * update() and increment() on a query do not check a "tenant_id" among the new values.
+ *
  * @phpstan-require-extends Model
  */
 trait BelongsToTenant
@@ -32,6 +37,11 @@ trait BelongsToTenant
         });
 
         static::saving(function (Model $record): void {
+            self::ensureCurrentTenant($record);
+        });
+
+        // increment() and decrement() on a record only fire "updating", and write without scopes.
+        static::updating(function (Model $record): void {
             self::ensureCurrentTenant($record);
         });
 

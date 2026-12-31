@@ -167,7 +167,7 @@ class Invoice extends Model
 
 - Queries only find the records of the current tenant. The address of a record in another tenant answers 404.
 - A new record is stored under the current tenant, so leave `tenant_id` out of `#[Fillable]`, forms, and factories.
-- Saving or deleting a record of another tenant throws an exception.
+- Saving, incrementing, decrementing, or deleting a record of another tenant throws an exception. So does moving a record to another tenant.
 - Without a current tenant, every query throws. It never returns the records of everyone.
 - A queued job, mail, or notification works in the tenant where it was started.
 
@@ -175,17 +175,20 @@ class Invoice extends Model
 
 **What the trait does not cover.** It only sees Eloquent queries on that model. Everything else asks for the tenant itself, through `Modules\Identity\Contracts\CurrentTenant`:
 
-| Where                                                                | Write                                                                                                                  |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `DB::table()` and raw SQL                                            | `->where('tenant_id', $tenant->id())`                                                                                  |
-| A joined table                                                       | `->where('billing_lines.tenant_id', $tenant->id())`, also when the main table has it                                   |
-| `insert()`, `upsert()`, `insertOrIgnore()`                           | `tenant_id` in every row, and in the unique columns of `upsert()`                                                      |
-| `unique` and `exists` rules                                          | `Rule::unique('billing_invoices', 'number')->where('tenant_id', $tenant->id())`                                        |
-| Cache keys and locks                                                 | `"tenants:{$tenant->id()}:billing:totals"`                                                                             |
-| Files and exports                                                    | `"tenants/{$tenant->id()}/invoices/{$name}"`, served by a route that checks a permission                               |
-| `updateOrInsert()`, `truncate()`                                     | Use `updateOrCreate()` and `delete()`. Laravel runs the first two without scopes, also when you call them on the model |
-| `withoutGlobalScopes()`                                              | Avoid it. It also removes the tenant                                                                                   |
-| `saveQuietly()`, `WithoutModelEvents`, and `Event::fake()` in a test | Avoid them, or fake only the events you test. Without model events nothing fills or checks `tenant_id`                 |
+| Where                                                                                     | Write                                                                                                                         |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `DB::table()` and raw SQL                                                                 | `->where('tenant_id', $tenant->id())`                                                                                         |
+| A joined table                                                                            | `->where('billing_lines.tenant_id', $tenant->id())`, also when the main table has it                                          |
+| `insert()`, `upsert()`, `insertOrIgnore()`                                                | `tenant_id` in every row, and in the unique columns of `upsert()`                                                             |
+| `unique` and `exists` rules                                                               | `Rule::unique('billing_invoices', 'number')->where('tenant_id', $tenant->id())`                                               |
+| Cache keys and locks                                                                      | `"tenants:{$tenant->id()}:billing:totals"`                                                                                    |
+| Files and exports                                                                         | `"tenants/{$tenant->id()}/invoices/{$name}"`, served by a route that checks a permission                                      |
+| `updateOrInsert()`, `truncate()`                                                          | Use `updateOrCreate()` and `delete()`. Laravel runs the first two without scopes, also when you call them on the model        |
+| `withoutGlobalScopes()`                                                                   | Avoid it. It also removes the tenant                                                                                          |
+| `saveQuietly()`, `incrementQuietly()`, `deleteQuietly()`, and the other `Quietly` methods | Use the method without `Quietly`. Without model events, a record of another tenant can be changed, moved, or deleted          |
+| `withoutEvents()`, `WithoutModelEvents`, and `Event::fake()` in a test                    | Avoid them, or fake only the events you test. Without model events nothing fills or checks `tenant_id`                        |
+| `update()`, `increment()`, and `decrement()` on a query                                   | Leave `tenant_id` out of the new values. The query only finds records of the current tenant, but can move them to another one |
+| `select()` without `tenant_id`                                                            | Add `tenant_id` when you will change the record. Without it, nothing can tell whose record it is                              |
 
 Get it by injection: `public function __construct(private readonly CurrentTenant $tenant) {}`. In a Form Request, type it on `rules(CurrentTenant $tenant)`.
 
