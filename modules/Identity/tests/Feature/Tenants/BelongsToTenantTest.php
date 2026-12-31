@@ -228,7 +228,8 @@ test('a queued job and notification work in the tenant where they were started',
     expect(notesPerTenant())->toBe([$this->globex->id => ['globex'], $this->acme->id => ['acme']]);
 
     $this->workIn(null);
-    Artisan::call('queue:work', ['--stop-when-empty' => true]);
+    // The worker shares the memory of the whole test run, so its own limit would stop it after one job.
+    Artisan::call('queue:work', ['--stop-when-empty' => true, '--memory' => 0]);
 
     expect(notesPerTenant())->toBe([
         $this->globex->id => ['globex', 'from a job', 'from a notification'],
