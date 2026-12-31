@@ -7,8 +7,10 @@ return [
     | Tenants
     |--------------------------------------------------------------------------
     |
-    | False: one organization uses the product, and nobody sees a tenant. This is
-    | the only shape that works for now; true is prepared but has no pages yet.
+    | False: one organization uses the product, and nobody sees a tenant.
+    | True: every organization is a tenant with its own members and data, and
+    | superadmins create them. The "admin" role below manages the members of a
+    | tenant, so uncomment it. People join by invitation; nobody registers.
     | The first migration reads this value, so decide before you run it.
     |
     */
@@ -20,7 +22,8 @@ return [
     | Roles
     |--------------------------------------------------------------------------
     |
-    | Every user has one role, and a role has the permissions listed after it.
+    | Every user has one role, or one in each of their tenants. A role has the
+    | permissions listed after it.
     | The superadmin is not a role in this list: a superadmin has every
     | permission below, and is made with "php artisan identity:superadmin".
     |
@@ -36,7 +39,7 @@ return [
     | Default Role
     |--------------------------------------------------------------------------
     |
-    | The role of people who register themselves.
+    | The role of people who register themselves, in a product without tenants.
     |
     */
 

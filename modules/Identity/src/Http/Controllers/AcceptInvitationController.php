@@ -13,8 +13,10 @@ use Modules\Identity\Actions\AcceptInvitation;
 use Modules\Identity\Actions\RegisterInvitedUser;
 use Modules\Identity\Models\Invitation;
 use Modules\Identity\Models\User;
+use Modules\Identity\Support\AccessRules;
 use Modules\Identity\Support\OpenedInvitation;
 use Modules\Identity\Support\SocialProviders;
+use Modules\Identity\Support\TenantSelection;
 use Symfony\Component\HttpFoundation\Response;
 
 class AcceptInvitationController
@@ -22,8 +24,13 @@ class AcceptInvitationController
     /**
      * Show an invitation. Mail scanners open links too, so this accepts nothing.
      */
-    public function show(Request $request, string $token, OpenedInvitation $opened, SocialProviders $providers): Response
-    {
+    public function show(
+        Request $request,
+        string $token,
+        OpenedInvitation $opened,
+        SocialProviders $providers,
+        AccessRules $rules,
+    ): Response {
         $invitation = Invitation::findByToken($token);
         $user = $request->user();
 
@@ -37,6 +44,7 @@ class AcceptInvitationController
             'state' => $this->state($invitation, $user),
             'email' => $invitation?->email,
             'role' => $invitation?->role,
+            'tenant' => $rules->hasTenants() ? $invitation?->tenant?->name : null,
             'invitedBy' => $invitation?->inviter?->name,
             'acceptUrl' => route('invitations.accept', $token, absolute: false),
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
@@ -53,6 +61,8 @@ class AcceptInvitationController
         AcceptInvitation $acceptInvitation,
         RegisterInvitedUser $registerUser,
         OpenedInvitation $opened,
+        TenantSelection $selection,
+        AccessRules $rules,
     ): RedirectResponse {
         $invitation = Invitation::findByToken($token);
         $user = $request->user();
@@ -74,6 +84,11 @@ class AcceptInvitationController
                 throw new AuthorizationException;
             default:
                 return to_route('invitations.show', $token);
+        }
+
+        // Superadmins stay outside, because entering a tenant has to be recorded.
+        if ($rules->hasTenants() && $invitation->tenant !== null && ! $user->isSuperadmin()) {
+            $selection->select($user, $invitation->tenant);
         }
 
         $opened->forget();

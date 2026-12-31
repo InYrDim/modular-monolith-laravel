@@ -104,7 +104,7 @@ return [
     |
     */
 
-    'middleware' => ['web', 'throttle:guest-forms'],
+    'middleware' => ['web', 'throttle:guest-forms', 'registration'],
 
     /*
     |--------------------------------------------------------------------------

@@ -7,6 +7,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
 use Inertia\ExceptionResponse;
+use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -49,6 +50,9 @@ class ErrorPage
 
         // An unknown address never reaches the middleware that shares the theme.
         View::share('appearance', $error->request->cookie('appearance') ?? 'system');
+
+        // The page that failed may have shared its props before it did.
+        Inertia::flushShared();
 
         $page = $error->render('error', [
             'status' => $error->statusCode(),

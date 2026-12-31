@@ -16,6 +16,21 @@ export type Auth = {
     can: string[];
 };
 
+export type Tenancy = {
+    current: { id: number; name: string } | null;
+    /** The other tenants of the user. Empty for a superadmin, who uses the list of tenants. */
+    others: { id: number; name: string }[];
+};
+
+export type Tenant = {
+    id: number;
+    name: string;
+    isSuspended: boolean;
+    members: number;
+    hasAdmin: boolean;
+    invitedAdmin: string | null;
+};
+
 export type Member = {
     id: number;
     name: string;

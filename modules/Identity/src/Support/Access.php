@@ -15,11 +15,12 @@ class Access
     ) {}
 
     /**
-     * Whether the user can use the product at all.
+     * Whether the user is in a tenant, and may be there.
      */
     public function admits(User $user): bool
     {
-        return $user->isSuperadmin() || $this->tenants->roleOf($user) !== null;
+        return $this->tenants->current() !== null
+            && ($user->isSuperadmin() || $this->tenants->roleOf($user) !== null);
     }
 
     public function allows(User $user, string $permission): bool

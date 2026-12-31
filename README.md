@@ -23,7 +23,7 @@ Full documentation: [docs/README.md](docs/README.md).
 
 ## Getting started
 
-Starting a real product? Follow [docs/getting-started.md](docs/getting-started.md) once — it covers renaming the app, auth defaults, and infrastructure choices.
+Starting a real product? Follow [docs/getting-started.md](docs/getting-started.md) once — it covers renaming the app, choosing between one organization and tenants, auth defaults, and infrastructure choices.
 
 On a fresh checkout, let the setup script install dependencies, create `.env`, generate the key, migrate, and build the frontend:
 
@@ -54,9 +54,11 @@ Fortify provides registration, login, email verification, password reset, passwo
 
 Flows, routes, security defaults, and common changes such as setting up Google login or closing registration are in [docs/authentication.md](docs/authentication.md).
 
-## Roles and permissions
+## Roles and tenants
 
-Roles and their permissions are defined in `config/access.php` and checked with Laravel's `can`. Superadmins stand above every role. They manage users at `/users` and invite people by email. `php artisan identity:superadmin you@example.com` makes the first one. See [docs/roles-and-tenants.md](docs/roles-and-tenants.md).
+The template fits two kinds of products. By default, one organization uses it. With `tenants => true` in `config/access.php`, you are the provider, and each customer is a tenant with its own users, admin, and data. Choose before the first migration.
+
+Roles and their permissions are defined in `config/access.php` and checked with Laravel's `can`. Superadmins stand above every role. They manage users at `/users`, create tenants at `/tenants`, and invite people by email. `php artisan identity:superadmin you@example.com` makes the first one. See [docs/roles-and-tenants.md](docs/roles-and-tenants.md).
 
 ## Log Viewer
 

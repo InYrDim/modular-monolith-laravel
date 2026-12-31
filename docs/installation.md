@@ -13,6 +13,8 @@ How to get a checkout running. To start a new product from the template, follow 
 
 ## Quick install
 
+Starting a new product? First [choose between one organization and tenants](getting-started.md#3-choose-one-organization-or-a-provider-with-tenants), because the first migration depends on it.
+
 ```bash
 composer setup
 composer dev
@@ -68,7 +70,7 @@ When Herd (or a similar tool) already serves the directory, do not run `php arti
 5. The dashboard opens.
 6. `composer test` passes.
 
-The template ships no seeded user, so registering is the way in. To manage users as well, [make yourself a superadmin](roles-and-tenants.md#make-the-first-superadmin). The "Continue with Google" button appears only after you [set up Google login](authentication.md#set-up-google-login).
+The template ships no seeded user, so registering is the way in. With tenants there is no registration, and the first way in is `php artisan identity:superadmin`. To manage users as well, [make yourself a superadmin](roles-and-tenants.md#make-the-first-superadmin). The "Continue with Google" button appears only after you [set up Google login](authentication.md#set-up-google-login).
 
 ## Use another database
 
@@ -121,7 +123,7 @@ docker compose -f compose.yaml -f compose.postgres.yaml up -d --build
 
 `APP_ENV` is `production`, so `APP_URL` must match the host the browser uses. The built assets do not contain that host, so changing it needs no new image. To change the port, `APP_URL`, mail, or anything else locally, add a `compose.override.yaml`. In real deployments, set `APP_KEY` and the other secrets in the platform's environment. Set `TRUSTED_PROXIES` when TLS terminates upstream.
 
-The checklist for a real launch is in [getting-started.md](getting-started.md#8-before-production).
+The checklist for a real launch is in [getting-started.md](getting-started.md#9-before-production).
 
 ## Troubleshooting
 

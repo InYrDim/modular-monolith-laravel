@@ -1,6 +1,6 @@
 ---
 name: project-bootstrap
-description: 'ACTIVATE when the user wants to start a new product from this modular-monolith template: resetting a cloned copy into a clean project, removing the template git history, renaming the app (composer name, APP_NAME, APP_URL, README), reviewing auth defaults, removing placeholder files, or choosing infrastructure before first run. Use when the user says "clean", "setup new project", "clone", "rename project", "bootstrap", or references docs/getting-started.md. Do NOT use for everyday feature work, adding modules, or auth/UI changes.'
+description: 'ACTIVATE when the user wants to start a new product from this modular-monolith template: resetting a cloned copy into a clean project, removing the template git history, choosing between one organization and tenants, renaming the app (composer name, APP_NAME, APP_URL, README), reviewing auth defaults, removing placeholder files, or choosing infrastructure before first run. Use when the user says "clean", "setup new project", "clone", "rename project", "bootstrap", or references docs/getting-started.md. Do NOT use for everyday feature work, adding modules, or auth/UI changes.'
 license: MIT
 ---
 
@@ -30,7 +30,16 @@ Keep the original history only if the template's commits are wanted; a fresh his
 - `README.md` → describe the product, not the starter kit
 - Herd creates the site from the directory name; rename the directory before adding the site
 
-## 3. Review auth defaults and roles
+## 3. Choose the shape
+
+Ask the user, and wait for the answer: **"Does one organization use this product (single), or are you a provider with several customers who each get their own users and data (provider and tenants)?"** Do not guess, and do not run `composer setup` or `php artisan migrate` before you know: the first migration reads the choice.
+
+- **Single:** leave `tenants` on `false` in `config/access.php`.
+- **Provider and tenants:** set `tenants` to `true` in that file and uncomment `admin`. Nothing else changes. Registration is closed, and every module separates its data as described in `docs/roles-and-tenants.md`.
+
+Done when `config/access.php` matches the answer.
+
+## 4. Review auth defaults and roles
 
 `config/fortify.php` enables registration, password reset, email verification, and two-factor authentication. Login with Google is on by default but hidden until its credentials are set. Passkeys are implemented but off by default. Disable what the product does not allow — `Features::registration()` for invite-only products. Keep `emailVerification` and `twoFactorAuthentication` unless there is a reason not to.
 
@@ -38,15 +47,15 @@ Ask the user whether the product wants Google login. If yes, follow "Set up Goog
 
 Pages import the routes of the Fortify features, so switching one on or off also means editing pages and tests. Follow "Common changes" in `docs/authentication.md`.
 
-Ask the user who may manage other users. Only superadmins can by default; if a role should do it too, uncomment `admin` in `config/access.php`. Leave `tenants` on `false`, because products for several organizations are not supported yet. See `docs/roles-and-tenants.md`.
+For one organization, ask the user who may manage other users. Only superadmins can by default; if a role should do it too, uncomment `admin` in `config/access.php`. With tenants, the `admin` of each tenant does. See `docs/roles-and-tenants.md`.
 
-## 4. Remove remaining placeholders
+## 5. Remove remaining placeholders
 
 - `resources/js/pages/welcome.tsx` — marketing placeholder; replace with the landing page, or delete it and the `home` route and change the links to `home()` in `resources/js/pages/error.tsx` and `resources/js/layouts/auth/`
 - `app/Http/Middleware/HandleAppearance.php` — light/dark mode plumbing; keep only if the product supports it
 - `tests/Arch/*` — keep all of it; the boundary tests are the architecture
 
-## 5. Agent tooling — keep, do not delete
+## 6. Agent tooling — keep, do not delete
 
 - `.ai/rules/` — project rules (source of truth for agents)
 - `.agents/` — shared skills, including `security-audit`
@@ -56,7 +65,7 @@ Ask the user who may manage other users. Only superadmins can by default; if a r
 
 The skill directories are duplicated per tool on purpose. Update them together when a skill changes.
 
-## 6. Decide infrastructure now
+## 7. Decide infrastructure now
 
 | Concern  | Default in template | Decide before launch                           |
 | -------- | ------------------- | ---------------------------------------------- |
@@ -66,7 +75,7 @@ The skill directories are duplicated per tool on purpose. Update them together w
 | Queue    | `database`          | Redis; run a worker and a scheduler            |
 | Mail     | `log`               | A real provider with a verified sending domain |
 
-## 7. First run
+## 8. First run
 
 ```bash
 composer setup   # installs, creates .env, migrates, builds assets
@@ -75,9 +84,9 @@ composer dev     # server, queue, logs, Vite
 
 The first `migrate` creates `database/database.sqlite` if it does not exist.
 
-Then the user makes themselves the first superadmin with `php artisan identity:superadmin <email>`, and opens the link it prints.
+Then the user makes themselves the first superadmin with `php artisan identity:superadmin <email>`, and opens the link it prints. With tenants, they create the first tenant on the page that follows.
 
-## 8. Before production
+## 9. Before production
 
 - `APP_ENV=production`, `APP_DEBUG=false`, `php artisan optimize` in the deploy step
 - `APP_URL` set to the real public origin

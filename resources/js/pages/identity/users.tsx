@@ -1,14 +1,14 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import ConfirmButton from '@/components/confirm-button';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import InvitationList from '@/components/invitation-list';
 import InviteUser from '@/components/invite-user';
+import PageLinks from '@/components/page-links';
 import RoleSelect from '@/components/role-select';
 import Superadmins from '@/components/superadmins';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { roleLabel } from '@/lib/roles';
 import { destroy, index, update } from '@/routes/users';
 import type {
@@ -16,14 +16,10 @@ import type {
     Member,
     Superadmins as SuperadminsProps,
 } from '@/types/auth';
+import type { Paginated } from '@/types/ui';
 
 type Props = {
-    members: {
-        data: Member[];
-        prev_page_url: string | null;
-        next_page_url: string | null;
-        total: number;
-    };
+    members: Paginated<Member>;
     invitations: Invitation[];
     roles: string[];
     superadmins: SuperadminsProps | null;
@@ -67,22 +63,7 @@ export default function Users({
                         </ul>
                     )}
 
-                    {(members.prev_page_url ?? members.next_page_url) !==
-                        null && (
-                        <nav
-                            aria-label="Pages of users"
-                            className="flex justify-between"
-                        >
-                            <PageLink
-                                href={members.prev_page_url}
-                                label="Previous"
-                            />
-                            <PageLink
-                                href={members.next_page_url}
-                                label="Next"
-                            />
-                        </nav>
-                    )}
+                    <PageLinks label="Pages of users" list={members} />
                 </section>
 
                 {(roles.length > 0 || invitations.length > 0) && (
@@ -173,18 +154,6 @@ function MemberItem({ member, roles }: { member: Member; roles: string[] }) {
 
             <InputError message={error} role="alert" className="w-full" />
         </li>
-    );
-}
-
-function PageLink({ href, label }: { href: string | null; label: string }) {
-    return href === null ? (
-        <Button variant="outline" size="sm" disabled>
-            {label}
-        </Button>
-    ) : (
-        <Button variant="outline" size="sm" asChild>
-            <Link href={href}>{label}</Link>
-        </Button>
     );
 }
 

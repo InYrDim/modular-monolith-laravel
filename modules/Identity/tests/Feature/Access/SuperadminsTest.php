@@ -49,6 +49,7 @@ test('the command prints an invitation link for an unknown email', function () {
 });
 
 test('a superadmin sees the other superadmins on the users page', function () {
+    $this->useSingleShape();
     $superadmin = User::factory()->superadmin()->create();
     Invitation::factory()->forSuperadmin()->create(['email' => 'next@example.com']);
 
@@ -165,6 +166,7 @@ test('the last superadmin cannot delete their account', function () {
 });
 
 test('nobody becomes a superadmin by registering or editing their profile', function () {
+    $this->useSingleShape();
     $this->skipUnlessFortifyHas(Features::registration());
 
     $this->post(route('register.store'), [

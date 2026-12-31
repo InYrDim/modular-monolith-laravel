@@ -5,7 +5,9 @@ namespace Tests;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\FortifyServiceProvider;
+use Modules\Identity\Models\Tenant;
 use Modules\Identity\Providers\IdentityServiceProvider;
+use Modules\Identity\Support\TenantContext;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -30,6 +32,40 @@ abstract class TestCase extends BaseTestCase
                 'admin' => ['users.view', 'users.manage'],
             ],
         ]);
+    }
+
+    /**
+     * Test a product for one organization, whatever config/access.php says.
+     */
+    protected function useSingleShape(): void
+    {
+        config(['access.tenants' => false]);
+
+        if (Tenant::query()->doesntExist()) {
+            Tenant::factory()->create();
+        }
+
+        app(TenantContext::class)->forget();
+    }
+
+    /**
+     * Test a product with tenants, whatever config/access.php says. It starts without any.
+     */
+    protected function useTenantsShape(): void
+    {
+        config(['access.tenants' => true]);
+        $this->defineRoles();
+
+        Tenant::query()->delete();
+        app(TenantContext::class)->forget();
+    }
+
+    /**
+     * Work in a tenant without a request, or outside every tenant.
+     */
+    protected function workIn(?Tenant $tenant): void
+    {
+        app(TenantContext::class)->switchTo($tenant?->id);
     }
 
     /**

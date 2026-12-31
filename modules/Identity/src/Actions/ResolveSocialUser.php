@@ -4,12 +4,12 @@ namespace Modules\Identity\Actions;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Laravel\Fortify\Features;
 use Laravel\Socialite\Contracts\User as SocialUser;
 use Modules\Identity\Exceptions\SocialLoginRefused;
 use Modules\Identity\Models\SocialAccount;
 use Modules\Identity\Models\User;
 use Modules\Identity\Support\OpenedInvitation;
+use Modules\Identity\Support\Registration;
 use Modules\Identity\Support\SocialProviders;
 
 /**
@@ -21,6 +21,7 @@ class ResolveSocialUser
         private readonly SocialProviders $providers,
         private readonly AddMember $addMember,
         private readonly OpenedInvitation $openedInvitation,
+        private readonly Registration $registration,
     ) {}
 
     /**
@@ -88,7 +89,7 @@ class ResolveSocialUser
      */
     private function register(string $email, string $name): User
     {
-        $isOpen = Features::enabled(Features::registration());
+        $isOpen = $this->registration->isOpen();
 
         if (! $isOpen && ! $this->openedInvitation->isFor($email)) {
             throw new SocialLoginRefused(__('There is no account for this email address.'));

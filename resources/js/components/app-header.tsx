@@ -3,6 +3,7 @@ import { BookOpen, Folder, Menu, Search } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { Breadcrumbs } from '@/components/breadcrumbs';
+import { TenantSwitcher } from '@/components/tenant-switcher';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -135,6 +136,8 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                     >
                         <AppLogo />
                     </Link>
+
+                    <TenantSwitcher className="ml-4 max-w-48" />
 
                     {/* Desktop Navigation */}
                     <div className="ml-6 hidden h-full items-center space-x-6 lg:flex">

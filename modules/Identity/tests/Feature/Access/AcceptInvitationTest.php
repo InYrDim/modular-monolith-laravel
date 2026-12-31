@@ -9,6 +9,7 @@ use Modules\Identity\Models\Invitation;
 use Modules\Identity\Models\User;
 
 beforeEach(function () {
+    $this->useSingleShape();
     $this->defineRoles();
 });
 

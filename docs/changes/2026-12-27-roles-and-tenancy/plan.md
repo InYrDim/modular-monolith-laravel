@@ -204,3 +204,31 @@ Checked on 2026-12-28 on throwaway MySQL 8.4.4 and PostgreSQL 18.4 databases. Tw
 | One gives the other another role, and deletes their own account | The same                               | The same                        |
 
 There were no deadlocks. Using one invitation link twice at the same moment gave one account with one role in 30 of 30 rounds. The tests in `modules/Identity/tests/Feature/Access` also pass on both databases.
+
+### Pull request 2
+
+- **`Support/TenantSelection.php` is separate from `TenantContext`.** The context knows the current tenant, also in a job. The selection remembers in the session which one someone chose or entered, and decides where they go without one. Superadmins have a session key of their own, so someone who becomes a superadmin does not end up in a tenant without a record.
+- **`tenant` is a group of two middleware**, `RefuseStaleTenant` and `RequireTenant`, so routes keep one name in both shapes. `ResolveTenant` and `ShareIdentityProps` join the `web` group. The shared props come from Identity, because the host uses modules only through contracts.
+- **Error pages forget the shared props first** (`Inertia::flushShared()` in `ErrorPage`). Otherwise the new props would ask the database for a tenant again while the database is the problem.
+- **There is no `SuspendTenant` action.** Suspending is one column, changed by `TenantController::update()` like the name.
+- **`Policies/TenantPolicy.php`** decides who may enter. A tenant that someone does not belong to answers 404, a suspended one 403.
+- **`Support/AccessOverview.php`** lists the superadmins and invitations for both pages that show them.
+- **The choice of a tenant is `pages/auth/choose-tenant.tsx`**, because it uses the login layout.
+- **Sending an invitation again and withdrawing it moved out of `tenant`**, because superadmins do both from the list of tenants. The policy still decides.
+- **Redirects of these middleware use status 303.** They run before Inertia, which normally turns a 302 after `PATCH` or `DELETE` into a 303.
+- **The other tab learns of a switch at its next request**, not at once. A request for part of a page then loads the whole page, so data of two tenants never appears together.
+- **The trait also refuses to save or delete** a record that was loaded in another tenant, not only to find it.
+- **`TenantColumnsTest` also checks the models.** A table with a `tenant_id` and a model without the trait would still show everyone's records.
+- **Tests that are about one organization say so** with `useSingleShape()`, so the suite passes with either value of `tenants`.
+
+### Checked in the browser, pull request 2
+
+With a throwaway SQLite database, in light, dark, and mobile: the choice after login, the switch in the open and in the collapsed sidebar, a form in one tab after a switch in another (refused, with a message, and nothing was stored), the back button after a switch (it loads the page of the new tenant, and the members of the previous one never appear), creating, suspending, entering, and leaving a tenant as a superadmin, the list of who entered, and what a member of a suspended tenant sees.
+
+### Found by the reviewers, pull request 2
+
+- **Fixed:** a tenant that a superadmin had entered stayed in the session. Someone who lost these rights and got them back, or another superadmin on a shared browser, was in that tenant without a new record (34). Two tests failed before the fix.
+- **Fixed:** sending an invitation again and withdrawing it did not notice a switch in another tab. The policy refused them, but without a message (32).
+- **Fixed:** `DatabaseSeeder` turned model events off, and without them the trait does not fill `tenant_id`.
+- **Fixed:** the docs, the rule, and the reviewer agents did not name `updateOrInsert()`, `truncate()`, and saving without model events as ways around the trait. They also said "every module" where `Identity` is an exception.
+- **Left as it is:** a member who asks for `/tenants/{id}` gets a 403 for an existing tenant and a 404 for others, so they could count the tenants. Nothing else about them is shown.

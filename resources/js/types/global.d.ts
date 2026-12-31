@@ -1,4 +1,4 @@
-import type { Auth } from '@/types/auth';
+import type { Auth, Tenancy } from '@/types/auth';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -11,6 +11,9 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: Auth;
+            canRegister: boolean;
+            /** Null in a product for one organization. */
+            tenancy: Tenancy | null;
             sidebarOpen: boolean;
             [key: string]: unknown;
         };
