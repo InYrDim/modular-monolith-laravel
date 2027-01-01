@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
@@ -102,7 +104,7 @@ test('login returns the user to the page they wanted', function () {
 
 test('a new google account registers a verified user without a password', function () {
     $this->useSingleShape();
-    fakeGoogleUser(['email' => 'Ada@Example.com']);
+    fakeGoogleUser(['email' => 'Ada@Example.com', 'hd' => 'example.com']);
 
     $this->get(route('social.callback', 'google'))->assertRedirect(route('dashboard', absolute: false));
 
@@ -115,6 +117,60 @@ test('a new google account registers a verified user without a password', functi
         ->and($user->hasPassword())->toBeFalse()
         ->and($user->socialAccounts()->sole()->only('provider', 'provider_id'))
         ->toBe(['provider' => 'google', 'provider_id' => 'google-123']);
+});
+
+test('a new google account needs no verification email when google hosts its mailbox', function (array $attributes) {
+    $this->skipUnlessFortifyHas(Features::registration());
+    $this->useSingleShape();
+    Notification::fake();
+    fakeGoogleUser($attributes);
+
+    $this->get(route('social.callback', 'google'))->assertRedirect(route('dashboard', absolute: false));
+
+    expect(User::sole()->hasVerifiedEmail())->toBeTrue();
+    Notification::assertNothingSent();
+    $this->get(route('dashboard'))->assertOk();
+})->with([
+    'gmail' => [['email' => 'ada@gmail.com']],
+    'google workspace' => [['email' => 'ada@example.com', 'hd' => 'example.com']],
+]);
+
+test('a new google account has to verify its email when google does not host its mailbox', function (array $attributes) {
+    $this->skipUnlessFortifyHas(Features::registration());
+    $this->skipUnlessFortifyHas(Features::emailVerification());
+    $this->useSingleShape();
+    $this->defineRoles();
+    Notification::fake();
+    fakeGoogleUser($attributes);
+
+    $this->get(route('social.callback', 'google'))->assertRedirect(route('dashboard', absolute: false));
+
+    $user = User::sole();
+
+    $this->assertAuthenticatedAs($user);
+    expect($user->hasVerifiedEmail())->toBeFalse()
+        ->and($user->hasPassword())->toBeFalse()
+        ->and($user->socialAccounts()->sole()->provider_id)->toBe('google-123')
+        ->and($user->memberships()->sole()->role)->toBe('member');
+    Notification::assertSentToTimes($user, VerifyEmail::class, 1);
+    $this->get(route('dashboard'))->assertRedirect(route('verification.notice'));
+})->with([
+    'another mail service' => [['email' => 'ada@example.com']],
+    'empty workspace domain' => [['email' => 'ada@example.com', 'hd' => '']],
+    'gmail lookalike' => [['email' => 'ada@notgmail.com']],
+]);
+
+test('logging in with google again does not verify the email', function () {
+    $user = User::factory()->unverified()->withoutPassword()->create(['email' => 'ada@example.com']);
+    SocialAccount::factory()->for($user)->create(['provider_id' => 'google-123']);
+    Notification::fake();
+    fakeGoogleUser();
+
+    $this->get(route('social.callback', 'google'))->assertRedirect(route('dashboard', absolute: false));
+
+    $this->assertAuthenticatedAs($user);
+    expect($user->refresh()->hasVerifiedEmail())->toBeFalse();
+    Notification::assertNothingSent();
 });
 
 test('a google account without a name uses the start of the email', function () {

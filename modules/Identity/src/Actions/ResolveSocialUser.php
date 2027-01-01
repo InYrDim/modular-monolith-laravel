@@ -61,14 +61,15 @@ class ResolveSocialUser
 
         return DB::transaction(function () use ($provider, $providerId, $label, $email, $socialUser): User {
             $user = User::findByEmail($email);
+            $hostsMailbox = $this->providers->hostsMailbox($provider, $socialUser);
 
             if ($user === null) {
-                $user = $this->register($email, (string) $socialUser->getName());
+                $user = $this->register($email, (string) $socialUser->getName(), $hostsMailbox);
             } elseif (! $user->hasVerifiedEmail()) {
                 throw new SocialLoginRefused(__('An account with this email already exists. Log in with your password and verify your email, then try again.'));
             } elseif ($user->socialAccounts()->where('provider', $provider)->exists()) {
                 throw new SocialLoginRefused(__('This account is already connected to a different :provider account.', ['provider' => $label]));
-            } elseif (! $this->providers->hostsMailbox($provider, $socialUser)) {
+            } elseif (! $hostsMailbox) {
                 throw new SocialLoginRefused(__('An account with this email already exists. Log in with your password.'));
             }
 
@@ -82,25 +83,32 @@ class ResolveSocialUser
     }
 
     /**
-     * Create an account with a verified email.
+     * Create an account, with a verified email if this person owns the address today.
      *
-     * While registration is closed, only an invited person gets one. They have no
-     * role until they accept the invitation.
+     * The provider proves that when it hosts the mailbox, and an opened invitation
+     * because its link was sent there. Anyone else may be a former owner, so they
+     * have to open the verification email.
+     *
+     * While registration is closed, only an invited person gets an account. They
+     * have no role until they accept the invitation.
      */
-    private function register(string $email, string $name): User
+    private function register(string $email, string $name, bool $hostsMailbox): User
     {
         $isOpen = $this->registration->isOpen();
+        $isInvited = $this->openedInvitation->isFor($email);
 
-        if (! $isOpen && ! $this->openedInvitation->isFor($email)) {
+        if (! $isOpen && ! $isInvited) {
             throw new SocialLoginRefused(__('There is no account for this email address.'));
         }
 
-        $user = new User([
+        $user = User::create([
             'name' => Str::limit(trim($name) ?: Str::before($email, '@'), 255, ''),
             'email' => $email,
         ]);
 
-        $user->markEmailAsVerified();
+        if ($hostsMailbox || $isInvited) {
+            $user->markEmailAsVerified();
+        }
 
         if ($isOpen) {
             $this->addMember->handle($user);
