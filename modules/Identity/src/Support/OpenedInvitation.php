@@ -9,7 +9,8 @@ use Modules\Identity\Models\Invitation;
  * Remembers which invitation this browser opened.
  *
  * It lets someone create an account through a social provider while registration
- * is closed, but only for the email address that the invitation was sent to.
+ * is closed, but only for the email address that the invitation was sent to. It
+ * also verifies that address, because only its owner received the link.
  */
 class OpenedInvitation
 {

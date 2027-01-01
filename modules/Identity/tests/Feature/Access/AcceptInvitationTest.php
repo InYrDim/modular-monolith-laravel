@@ -273,6 +273,36 @@ test('google creates an account for an opened invitation while registration is c
     expect($user->memberships()->sole()->role)->toBe('viewer');
 });
 
+test('an opened invitation verifies the email of a new google account', function (Closure $arrange) {
+    $this->configureGoogleLogin();
+    $arrange();
+    Notification::fake();
+    returnFromGoogle('ada@example.com');
+    invite();
+
+    $this->get(route('invitations.show', 'the-token'));
+    $this->get(route('social.callback', 'google'))->assertRedirect(route('invitations.show', 'the-token'));
+
+    expect(User::query()->sole()->hasVerifiedEmail())->toBeTrue();
+    Notification::assertNothingSent();
+})->with([
+    'registration open' => fn () => null,
+    'registration closed' => fn () => closeRegistration(),
+]);
+
+test('an opened invitation does not verify the email of another google account', function () {
+    $this->skipUnlessFortifyHas(Features::registration());
+    $this->configureGoogleLogin();
+    returnFromGoogle('grace@example.com');
+    invite();
+
+    $this->get(route('invitations.show', 'the-token'));
+    $this->get(route('social.callback', 'google'));
+
+    expect(User::query()->sole()->only('email', 'email_verified_at'))
+        ->toBe(['email' => 'grace@example.com', 'email_verified_at' => null]);
+});
+
 test('an opened invitation does not let another google account in', function () {
     $this->configureGoogleLogin();
     closeRegistration();

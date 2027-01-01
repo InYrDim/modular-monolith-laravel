@@ -4,7 +4,9 @@ import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { logout } from '@/routes';
+import { edit } from '@/routes/profile';
 import { send } from '@/routes/verification';
+import type { Auth } from '@/types';
 
 export default function VerifyEmail({ status }: { status?: string }) {
     return (
@@ -13,8 +15,7 @@ export default function VerifyEmail({ status }: { status?: string }) {
 
             {status === 'verification-link-sent' && (
                 <div className="mb-4 text-center text-sm font-medium text-green-600">
-                    A new verification link has been sent to the email address
-                    you provided during registration.
+                    A new verification link has been sent.
                 </div>
             )}
 
@@ -25,6 +26,13 @@ export default function VerifyEmail({ status }: { status?: string }) {
                             {processing && <Spinner />}
                             Resend verification email
                         </Button>
+
+                        <TextLink
+                            href={edit()}
+                            className="mx-auto block text-sm"
+                        >
+                            Use another email address
+                        </TextLink>
 
                         <TextLink
                             href={logout()}
@@ -39,8 +47,7 @@ export default function VerifyEmail({ status }: { status?: string }) {
     );
 }
 
-VerifyEmail.layout = {
+VerifyEmail.layout = ({ auth }: { auth: Auth }) => ({
     title: 'Email verification',
-    description:
-        'Please verify your email address by clicking on the link we just emailed to you.',
-};
+    description: `Open the link in our email to verify ${auth.user.email}. Nothing received? Send it again.`,
+});
