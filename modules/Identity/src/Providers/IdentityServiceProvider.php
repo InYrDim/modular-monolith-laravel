@@ -27,6 +27,7 @@ use Modules\Identity\Http\Middleware\RefuseStaleTenant;
 use Modules\Identity\Http\Middleware\RequireOpenRegistration;
 use Modules\Identity\Http\Middleware\RequireTenant;
 use Modules\Identity\Http\Middleware\RequireTenantsShape;
+use Modules\Identity\Http\Middleware\RequireVerifiedEmail;
 use Modules\Identity\Http\Middleware\ResolveTenant;
 use Modules\Identity\Http\Middleware\ShareIdentityProps;
 use Modules\Identity\Listeners\MarkSessionWithoutPassword;
@@ -163,6 +164,7 @@ class IdentityServiceProvider extends ServiceProvider
     private function configureMiddleware(): void
     {
         Route::aliasMiddleware('registration', RequireOpenRegistration::class);
+        Route::aliasMiddleware('login-methods', RequireVerifiedEmail::class);
         Route::middlewareGroup('tenant', [RefuseStaleTenant::class, RequireTenant::class]);
 
         $this->callAfterResolving(HttpKernel::class, function (HttpKernel $kernel): void {

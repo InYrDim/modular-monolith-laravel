@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
@@ -23,6 +24,7 @@ use Modules\Identity\Database\Factories\UserFactory;
  * @property string $name
  * @property string $email
  * @property Carbon|null $email_verified_at
+ * @property string|null $pending_email The next email, until the link sent to it is opened.
  * @property string|null $password Null until a user who signed up through a social provider sets one.
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
@@ -74,6 +76,20 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function socialAccounts(): HasMany
     {
         return $this->hasMany(SocialAccount::class);
+    }
+
+    /**
+     * Mark the email as verified, unless it was changed after the link was sent.
+     */
+    public function markEmailAsVerified(): bool
+    {
+        return DB::transaction(function (): bool {
+            $currentEmail = $this->exists
+                ? self::query()->whereKey($this->id)->lockForUpdate()->value('email')
+                : $this->email;
+
+            return $currentEmail === $this->email && parent::markEmailAsVerified();
+        });
     }
 
     public function isSuperadmin(): bool

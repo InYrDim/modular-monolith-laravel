@@ -101,10 +101,12 @@ return [
     |
     | "guest-forms" limits registration and password resets, which have no
     | limiter option below. It is defined in IdentityServiceProvider.
+    | "login-methods" asks for a verified email before someone turns on
+    | two-factor authentication or adds a passkey.
     |
     */
 
-    'middleware' => ['web', 'throttle:guest-forms', 'registration'],
+    'middleware' => ['web', 'throttle:guest-forms', 'registration', 'login-methods'],
 
     /*
     |--------------------------------------------------------------------------

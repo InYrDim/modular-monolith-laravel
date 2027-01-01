@@ -13,13 +13,14 @@ test('profile page is displayed', function () {
 });
 
 test('profile information can be updated', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->unverified()->create();
 
     $response = $this
         ->actingAs($user)
         ->patch(route('profile.update'), [
             'name' => 'Test User',
             'email' => 'test@example.com',
+            'current_password' => 'password',
         ]);
 
     $response
@@ -34,13 +35,14 @@ test('profile information can be updated', function () {
 });
 
 test('email is stored in lowercase so the user can still log in', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->unverified()->create();
 
     $this
         ->actingAs($user)
         ->patch(route('profile.update'), [
             'name' => 'Test User',
             'email' => 'Test@Example.com',
+            'current_password' => 'password',
         ])
         ->assertSessionHasNoErrors();
 
@@ -123,6 +125,17 @@ test('correct password must be provided to delete account', function () {
         ->assertRedirect(route('profile.edit'));
 
     expect($user->fresh())->not->toBeNull();
+});
+
+test('the form to delete an account cannot be used to guess the password', function () {
+    $this->freezeTime();
+    $this->actingAs(User::factory()->create());
+
+    for ($attempt = 0; $attempt < 6; $attempt++) {
+        $this->delete(route('profile.destroy'), ['password' => 'wrong-password'])->assertSessionHasErrors('password');
+    }
+
+    $this->delete(route('profile.destroy'), ['password' => 'wrong-password'])->assertTooManyRequests();
 });
 
 test('a user without a password must confirm before deleting their account', function () {

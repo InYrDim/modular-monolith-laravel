@@ -4,6 +4,8 @@ export type User = {
     email: string;
     avatar?: string;
     email_verified_at: string | null;
+    /** The next email, until the link sent to it is opened. */
+    pending_email: string | null;
     two_factor_enabled?: boolean;
     created_at: string;
     updated_at: string;
