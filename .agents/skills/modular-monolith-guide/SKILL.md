@@ -30,6 +30,7 @@ For framework detail, add the domain skill: `fortify-development`, `inertia-reac
 - **Models are strict outside production.** Lazy loading, a column missing from `select()`, and an attribute that is not fillable throw an exception. Fix the query or the model; production ignores these mistakes, so a test must catch them.
 - **`auth.user` reaches the browser.** The whole model is shared on every page except `#[Hidden]` attributes.
 - **`users.password` can be null.** Accounts created through Google have no password. Check `$user->hasPassword()` before asking for one, and protect sensitive actions with `RequirePassword`, which those users can pass with Google.
+- **A verified email changes only after a link is opened.** The new address waits in `users.pending_email`. Change an email with the `ChangeEmail` action, never by writing to `email`, and keep `login-methods` in `config/fortify.php`: both keep two-factor authentication off addresses that nobody has proven.
 - **Google login is on but hidden without credentials.** An absent button is not a bug. `modules/Identity/config/identity.php` lists the enabled providers.
 - **Module listeners and commands are not discovered.** Register them in the module provider; a forgotten listener fails silently.
 - **A superadmin still goes through policies.** They have every permission in `config/access.php`, and nothing else: there is no `Gate::before`. A permission missing from that file is refused for them too.

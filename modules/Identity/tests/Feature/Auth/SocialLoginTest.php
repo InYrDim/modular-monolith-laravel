@@ -281,13 +281,8 @@ test('google endpoints are rate limited', function () {
 test('resetting the password locks out a google account that was linked before', function () {
     $this->skipUnlessFortifyHas(Features::resetPasswords());
 
-    $user = User::factory()->withoutPassword()->create(['email' => 'attacker@example.com']);
+    $user = User::factory()->withoutPassword()->unverified()->create(['email' => 'victim@example.com']);
     SocialAccount::factory()->for($user)->create(['provider_id' => 'google-123']);
-    $this->actingAs($user)->patch(route('profile.update'), [
-        'name' => 'Ada Lovelace',
-        'email' => 'victim@example.com',
-    ]);
-    auth()->logout();
 
     $this->post(route('password.update'), [
         'token' => Password::createToken($user->fresh()),

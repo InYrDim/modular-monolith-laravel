@@ -1,12 +1,15 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 import { Link } from '@inertiajs/react';
+import { useRef, useState } from 'react';
 import ProfileController from '@/actions/Modules/Identity/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/delete-user';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { destroy as cancelEmailChange } from '@/routes/email-change';
 import { edit } from '@/routes/profile';
 import type { Auth } from '@/types';
 import { send } from '@/routes/verification';
@@ -25,6 +28,10 @@ export default function Profile({
     status?: string;
 }) {
     const { auth } = usePage<PageProps>().props;
+    const [email, setEmail] = useState(auth.user.email);
+    const currentPasswordInput = useRef<HTMLInputElement>(null);
+    const changesEmail =
+        email.trim().toLowerCase() !== auth.user.email.toLowerCase();
 
     return (
         <>
@@ -43,6 +50,19 @@ export default function Profile({
                     {...ProfileController.update.form()}
                     options={{
                         preserveScroll: true,
+                    }}
+                    onSuccess={(page) => setEmail(page.props.auth.user.email)}
+                    onError={(errors) => {
+                        const input = currentPasswordInput.current;
+
+                        // resetOnError skips fields that appeared after the page loaded.
+                        if (input !== null) {
+                            input.value = '';
+                        }
+
+                        if (errors.current_password && !errors.email) {
+                            input?.focus();
+                        }
                     }}
                     className="space-y-6"
                 >
@@ -74,7 +94,10 @@ export default function Profile({
                                     id="email"
                                     type="email"
                                     className="mt-1 block w-full"
-                                    defaultValue={auth.user.email}
+                                    value={email}
+                                    onChange={(event) =>
+                                        setEmail(event.target.value)
+                                    }
                                     name="email"
                                     required
                                     autoComplete="username"
@@ -86,6 +109,25 @@ export default function Profile({
                                     message={errors.email}
                                 />
                             </div>
+
+                            {auth.user.pending_email && (
+                                <p className="-mt-4 text-sm text-muted-foreground">
+                                    Open the link we sent to{' '}
+                                    <span className="font-medium break-all text-foreground">
+                                        {auth.user.pending_email}
+                                    </span>{' '}
+                                    to start using that address. If the link has
+                                    expired, enter the address again.{' '}
+                                    <Link
+                                        href={cancelEmailChange()}
+                                        as="button"
+                                        preserveScroll
+                                        className="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
+                                    >
+                                        Cancel the change
+                                    </Link>
+                                </p>
+                            )}
 
                             {mustVerifyEmail &&
                                 auth.user.email_verified_at === null && (
@@ -111,6 +153,37 @@ export default function Profile({
                                         )}
                                     </div>
                                 )}
+
+                            {changesEmail && hasPassword && (
+                                <div className="grid gap-2">
+                                    <Label htmlFor="current_password">
+                                        Current password
+                                    </Label>
+
+                                    <PasswordInput
+                                        id="current_password"
+                                        ref={currentPasswordInput}
+                                        name="current_password"
+                                        className="mt-1 block w-full"
+                                        required
+                                        autoComplete="current-password"
+                                        placeholder="Needed to change your email"
+                                    />
+
+                                    <InputError
+                                        className="mt-2"
+                                        message={errors.current_password}
+                                    />
+                                </div>
+                            )}
+
+                            {changesEmail && !hasPassword && (
+                                <p className="-mt-4 text-sm text-muted-foreground">
+                                    You may be asked to confirm it is you first.
+                                    In that case, enter the new address again
+                                    afterwards.
+                                </p>
+                            )}
 
                             <div className="flex items-center gap-4">
                                 <Button

@@ -8,6 +8,7 @@ use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Fortify\Features;
+use Modules\Identity\Actions\CancelEmailChange;
 use Modules\Identity\Http\Requests\Settings\PasswordSetRequest;
 use Modules\Identity\Http\Requests\Settings\PasswordUpdateRequest;
 use Modules\Identity\Http\Requests\Settings\TwoFactorAuthenticationRequest;
@@ -57,11 +58,12 @@ class SecurityController
      * Set the first password of a user who signed up through a social provider,
      * and log out their other devices.
      */
-    public function store(PasswordSetRequest $request): RedirectResponse
+    public function store(PasswordSetRequest $request, CancelEmailChange $cancelEmailChange): RedirectResponse
     {
         $request->user()->update([
             'password' => $request->validated('password'),
         ]);
+        $cancelEmailChange->handle($request->user());
 
         // Ties this session to the new password; sessions without it are logged out.
         Auth::login($request->user());
@@ -74,11 +76,12 @@ class SecurityController
     /**
      * Update the user's password and log out their other devices.
      */
-    public function update(PasswordUpdateRequest $request): RedirectResponse
+    public function update(PasswordUpdateRequest $request, CancelEmailChange $cancelEmailChange): RedirectResponse
     {
         $request->user()->update([
             'password' => $request->password,
         ]);
+        $cancelEmailChange->handle($request->user());
 
         Auth::logoutOtherDevices($request->password);
 

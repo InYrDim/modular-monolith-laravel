@@ -10,6 +10,7 @@ Authentication is session-based and built on [Laravel Fortify](https://laravel.c
 | Guard, user provider, password reset expiry     | `config/auth.php`                                                                                                     |
 | Fortify actions, Inertia screens, rate limiters | `modules/Identity/src/Providers/IdentityServiceProvider.php`                                                          |
 | Create a user, reset a password                 | `modules/Identity/src/Actions/Fortify/`                                                                               |
+| Change the email, and confirm the new address   | `modules/Identity/src/Actions/ChangeEmail.php`, `ConfirmEmailChange.php`                                              |
 | Enabled social login providers                  | `modules/Identity/config/identity.php`                                                                                |
 | Social login credentials                        | `config/services.php`                                                                                                 |
 | Which account a social login opens              | `modules/Identity/src/Actions/ResolveSocialUser.php`                                                                  |
@@ -28,10 +29,10 @@ Authentication is session-based and built on [Laravel Fortify](https://laravel.c
 | ------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Registration              | On      | Open to anyone; see [Close registration](#close-registration). Closed with [tenants](roles-and-tenants.md#choose-the-shape) |
 | Password reset            | On      | Links expire after 60 minutes, one email per 60 seconds                                                                     |
-| Email verification        | On      | `User` implements `MustVerifyEmail`; changing the email clears the verification                                             |
-| Two-factor authentication | On      | TOTP with recovery codes; setup must be confirmed with a code                                                               |
+| Email verification        | On      | `User` implements `MustVerifyEmail`; a verified email changes once [the link is opened](#flows)                             |
+| Two-factor authentication | On      | TOTP with recovery codes; needs a verified email, and setup must be confirmed with a code                                   |
 | Google login              | On      | Hidden until its credentials are set; see [Set up Google login](#set-up-google-login)                                       |
-| Passkeys                  | Off     | Implemented and tested; see [Enable passkeys](#enable-passkeys)                                                             |
+| Passkeys                  | Off     | Implemented and tested; adding one needs a verified email. See [Enable passkeys](#enable-passkeys)                          |
 
 Roles, permissions, and invitations are described in [roles-and-tenants.md](roles-and-tenants.md). Not included: API tokens. Settle the API contract first ([architecture/modules.md](architecture/modules.md#module-provider)).
 
@@ -57,41 +58,50 @@ Two-factor authentication still applies after Google. There is no "Remember me",
 
 Resetting a forgotten password removes the links, because it is also how an owner takes back an account someone else got into. At the next Google login the account is linked again under the same rules as any existing account, so users whose address is not on Gmail or Google Workspace log in with their password from then on.
 
+**Email change.** At `/settings/profile`, with the current password, because whoever controls the email can reset the password. Users without a password confirm it is them instead. What happens next depends on the current email:
+
+- **Verified:** it stays in use, and the new address waits in `users.pending_email`. The user opens the link sent there, while logged in to the same account, and only then the email changes. The link works for 60 minutes. Saving another address replaces it, and the user can cancel the change. A new password, also through a reset, cancels it too, because someone else may have asked for it.
+- **Not verified:** it changes at once, so a typing mistake at registration can be corrected. The new address is not verified either. An account that already has two-factor authentication or a passkey waits for the link instead.
+
+To change an email in your own code, use the `ChangeEmail` action instead of writing to `email`.
+
 **Account deletion.** At `/settings/profile`, after confirming the password. The last superadmin and the last `admin` of a tenant are refused, with a message that says what to do first.
 
 **Users without a password.** Google login creates accounts whose `password` is null, and password login always fails for them. They set a first password at `/settings/security`, or through "Forgot password" while logged out. Check with `$user->hasPassword()` before asking anyone for a password.
 
-**Two-factor setup.** At `/settings/security` the user enables the feature, scans the QR code, and confirms with a code. It is active only after that confirmation.
+**Two-factor setup.** At `/settings/security` the user enables the feature, scans the QR code, and confirms with a code. It is active only after that confirmation. An unverified user is sent to `/email/verify` instead.
 
 **Password confirmation.** Sensitive pages ask for the password again and remember the answer for three hours (`AUTH_PASSWORD_TIMEOUT`, in seconds). `/settings/security` and every two-factor endpoint require it. Users with a linked Google account can choose "Confirm with Google" instead. Google offers no documented way to force retyping its password, so this proves that the browser is still logged in to the linked Google account, not that its owner is at the keyboard.
 
 ## Routes
 
-| Method and path                      | Name                                 | Access                                                                  |
-| ------------------------------------ | ------------------------------------ | ----------------------------------------------------------------------- |
-| `GET`, `POST /login`                 | `login`, `login.store`               | Guest                                                                   |
-| `POST /logout`                       | `logout`                             | Logged in                                                               |
-| `GET`, `POST /register`              | `register`, `register.store`         | Guest; 404 with tenants                                                 |
-| `GET`, `POST /forgot-password`       | `password.request`, `password.email` | Guest                                                                   |
-| `GET /reset-password/{token}`        | `password.reset`                     | Guest                                                                   |
-| `POST /reset-password`               | `password.update`                    | Guest                                                                   |
-| `GET /email/verify`                  | `verification.notice`                | Logged in                                                               |
-| `GET /email/verify/{id}/{hash}`      | `verification.verify`                | Logged in, signed URL                                                   |
-| `GET`, `POST /two-factor-challenge`  | `two-factor.login`, `.login.store`   | Guest, mid-login                                                        |
-| `GET`, `POST /user/confirm-password` | `password.confirm`, `.confirm.store` | Logged in                                                               |
-| `GET /auth/{provider}/redirect`      | `social.redirect`                    | Guest                                                                   |
-| `GET /auth/{provider}/confirm`       | `social.confirm`                     | Logged in                                                               |
-| `GET /auth/{provider}/callback`      | `social.callback`                    | Return from the provider                                                |
-| `GET`, `PATCH /settings/profile`     | `profile.edit`, `profile.update`     | Logged in                                                               |
-| `DELETE /settings/profile`           | `profile.destroy`                    | Verified, current password; password confirmation for users without one |
-| `GET /settings/security`             | `security.edit`                      | Verified, password confirmation                                         |
-| `POST /settings/password`            | `user-password.store`                | Verified, password confirmation, no password yet                        |
-| `PUT /settings/password`             | `user-password.update`               | Verified, current password                                              |
-| `GET /settings/appearance`           | `appearance.edit`                    | Verified                                                                |
-| `GET /no-access`                     | `access.none`                        | Logged in                                                               |
-| `GET /tenants/choose`                | `tenants.choose`                     | Verified; 404 without tenants                                           |
-| `GET /invitations/{token}`           | `invitations.show`                   | Anyone with the link                                                    |
-| `POST /invitations/{token}/accept`   | `invitations.accept`                 | Anyone with the link; an existing account must log in first             |
+| Method and path                           | Name                                 | Access                                                                                                 |
+| ----------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `GET`, `POST /login`                      | `login`, `login.store`               | Guest                                                                                                  |
+| `POST /logout`                            | `logout`                             | Logged in                                                                                              |
+| `GET`, `POST /register`                   | `register`, `register.store`         | Guest; 404 with tenants                                                                                |
+| `GET`, `POST /forgot-password`            | `password.request`, `password.email` | Guest                                                                                                  |
+| `GET /reset-password/{token}`             | `password.reset`                     | Guest                                                                                                  |
+| `POST /reset-password`                    | `password.update`                    | Guest                                                                                                  |
+| `GET /email/verify`                       | `verification.notice`                | Logged in                                                                                              |
+| `GET /email/verify/{id}/{hash}`           | `verification.verify`                | Logged in, signed URL                                                                                  |
+| `GET`, `POST /two-factor-challenge`       | `two-factor.login`, `.login.store`   | Guest, mid-login                                                                                       |
+| `GET`, `POST /user/confirm-password`      | `password.confirm`, `.confirm.store` | Logged in                                                                                              |
+| `GET /auth/{provider}/redirect`           | `social.redirect`                    | Guest                                                                                                  |
+| `GET /auth/{provider}/confirm`            | `social.confirm`                     | Logged in                                                                                              |
+| `GET /auth/{provider}/callback`           | `social.callback`                    | Return from the provider                                                                               |
+| `GET`, `PATCH /settings/profile`          | `profile.edit`, `profile.update`     | Logged in; a new email also needs the current password, or password confirmation for users without one |
+| `GET /settings/profile/email/{id}/{hash}` | `email-change.confirm`               | Logged in, signed URL                                                                                  |
+| `DELETE /settings/profile/email`          | `email-change.destroy`               | Logged in                                                                                              |
+| `DELETE /settings/profile`                | `profile.destroy`                    | Verified, current password; password confirmation for users without one                                |
+| `GET /settings/security`                  | `security.edit`                      | Verified, password confirmation                                                                        |
+| `POST /settings/password`                 | `user-password.store`                | Verified, password confirmation, no password yet                                                       |
+| `PUT /settings/password`                  | `user-password.update`               | Verified, current password                                                                             |
+| `GET /settings/appearance`                | `appearance.edit`                    | Verified                                                                                               |
+| `GET /no-access`                          | `access.none`                        | Logged in                                                                                              |
+| `GET /tenants/choose`                     | `tenants.choose`                     | Verified; 404 without tenants                                                                          |
+| `GET /invitations/{token}`                | `invitations.show`                   | Anyone with the link                                                                                   |
+| `POST /invitations/{token}/accept`        | `invitations.accept`                 | Anyone with the link; an existing account must log in first                                            |
 
 Managing users and tenants is described in [roles-and-tenants.md](roles-and-tenants.md), and the two-factor management endpoints live under `/user/two-factor-*`. Run `php artisan route:list` for the complete list.
 
@@ -101,21 +111,24 @@ Managing users and tenants is described in [roles-and-tenants.md](roles-and-tena
 
 **Rate limits.**
 
-| Endpoint                                          | Limit                             |
-| ------------------------------------------------- | --------------------------------- |
-| Login                                             | 5 per minute per email and IP     |
-| Two-factor challenge                              | 5 per minute per login attempt    |
-| Passkeys                                          | 10 per minute per credential, IP  |
-| Email verification, password confirmation         | 6 per minute                      |
-| Social login                                      | 10 per minute per endpoint and IP |
-| Set or change password                            | 6 per minute                      |
-| Registration, password reset link, password reset | 10 per minute per form and IP     |
-| Sending invitations, creating a tenant            | 10 per minute per user            |
-| Opening or accepting an invitation                | 10 per minute per endpoint and IP |
+| Endpoint                                                     | Limit                             |
+| ------------------------------------------------------------ | --------------------------------- |
+| Login                                                        | 5 per minute per email and IP     |
+| Two-factor challenge                                         | 5 per minute per login attempt    |
+| Passkeys                                                     | 10 per minute per credential, IP  |
+| Email verification link, password confirmation               | 6 per minute                      |
+| Email change link                                            | 6 per minute                      |
+| Social login                                                 | 10 per minute per endpoint and IP |
+| Set or change password, save the profile, delete the account | 6 per minute                      |
+| Registration, password reset link, password reset            | 10 per minute per form and IP     |
+| Sending invitations, creating a tenant                       | 10 per minute per user            |
+| Opening or accepting an invitation                           | 10 per minute per endpoint and IP |
 
-Over the limit, the visitor sees the error page with the time to wait and a button back to the form. Password reset emails are also limited to one per 60 seconds per account. The limiters are in `IdentityServiceProvider`; `guest-forms` covers the forms that Fortify has no limiter option for. Limits per IP need a correct `TRUSTED_PROXIES`: behind an unknown proxy, all visitors share one address and lock each other out.
+Over the limit, the visitor sees the error page with the time to wait and a button back to the form. Password reset emails are also limited to one per 60 seconds per account. Saving the profile, deleting the account, setting or changing the password, password confirmation, and email verification share one count per user, so switching forms gives no extra guesses at the password. The limiters are in `IdentityServiceProvider`; `guest-forms` covers the forms that Fortify has no limiter option for. Limits per IP need a correct `TRUSTED_PROXIES`: behind an unknown proxy, all visitors share one address and lock each other out.
 
 **Other devices.** Resetting, changing, or setting a first password logs the user out on every other device at its next request. The device that set the password stays logged in. `authenticateSessions()` in `bootstrap/app.php` does this for every route in the `web` group, and `MarkSessionWithoutPassword` covers sessions that started before the user had a password.
+
+**Verified email first.** Turning on two-factor authentication and adding a passkey need a verified email. Otherwise someone could register an address they do not own and secure it, and its owner could not take the account back with a password reset. Together with [the email change](#flows), this means that an account with two-factor authentication always has an address that its user has proven. `login-methods` in `config/fortify.php` checks it on Fortify's routes, so keep that entry when you change the list. A password reset never removes two-factor authentication.
 
 **Trusted URLs.** Reset and verification links are always built from `APP_URL`, never from the request's `Host` header, and requests for other hosts are rejected outside `local`. Keep `APP_URL` correct in every environment.
 
